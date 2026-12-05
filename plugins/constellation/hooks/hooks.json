@@ -9,6 +9,17 @@
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-send-probe.cjs\" --rearm"
           }
         ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/idle-rewake.cjs\" --plugin --max-min 50",
+            "asyncRewake": true,
+            "timeout": 3120
+          }
+        ]
       }
     ]
   }

@@ -55,8 +55,18 @@ Then, for each EG plugin the project actually has installed, update it and repor
 
 Installed EG plugins live under the `estregenesis-plugins` marketplace: `estregenesis` · `constellation` · `superscalar` · `hyperbrief` · `greatpractice` · `ultrasafe` · `compendium`.
 
+### 3a. Offer the idle-rewake hook (an additive item)
+
+Run this **after** the refresh, so the advice tool comes from the newest Constellation plugin. It is one more opt-in item of the step-2 kind — additive, per-item, asked — and the procedure is the one in the sibling skill: **read `../eg-bootstrap/SKILL.md` (relative to this skill's base directory) §4c and execute it as written** (locate `idle-rewake-advice.cjs` in the plugin cache, never from a URL — no `constellation@…` record means the Constellation plugin is not installed and the item is not offered; a record whose folder still lacks the tool after the refresh means the refresh did not reach a version that ships the hook — report the installed version and that it needs an update · RECOMMENDED / OPTIONAL with the reason and the account caveat, NOT AVAILABLE not offered with its reason · ask before changing anything · one route, the plugin route by default (`IDLE_REWAKE` = `1` in the `env` block of `.claude/settings.local.json`) · `.agent/.idle-rewake-state/` in `.gitignore`). Upgrade-specific:
+
+- **Already wired and correct** → do not offer it again; report it in one line.
+- **Wired but needing a fix** (a settings entry without `"asyncRewake": true`, with a `timeout` below minutes × 60 + 60, sitting bare in the `Stop` array instead of inside `{ "hooks": [ … ] }`, or placed in the committed `.claude/settings.json` · `IDLE_REWAKE` in the committed settings' `env` block · both routes wired · `minutes` ≥ 52; a `rewakeMessage` is only a note) → offer the fix as the item. Local edits still win: if the entry was changed on purpose, note it and move on — except the two committed-file cases, which are always reported: the hook ignores an opt-in that only the committed file carries, so such an entry does nothing for anyone whose per-user files do not repeat it — the tool then lists it under `wired.ignored` and does not count it as wired; never report it as «already wired» — move it to `.claude/settings.local.json` (registration by an absolute per-machine path, hook copy in a folder that is not committed).
+- **Installed Constellation predates the hook** (the tool's caveat) → the refresh above should have fixed it; if it did not, report that the plugin route needs a newer Constellation instead of offering the opt-in.
+- **NOT AVAILABLE** (Claude Code below 2.1.322, hooks disabled, or `/before-compact` not reachable) → not offered; one line with the reason — after a Claude Code or plugin update it may become available, which is why it is re-checked on every upgrade.
+- **Not wired** → offer it, as at bootstrap. A project that already said no can say no again; the item costs one line in the menu.
+
 ## 4. Verify + report
 
 Verify by inspection: the seed marker now matches the tier file that was written · accepted delta items are present in the project's files · plugin versions match what the marketplace reports.
 
-Report in a few lines: `from_version → to_version` (seed) · which delta items were taken and which were declined · plugin version moves · anything skipped and why. If nothing moved, say *why* nothing moved — that is signal, not silence.
+Report in a few lines: `from_version → to_version` (seed) · which delta items were taken and which were declined · plugin version moves · the idle-rewake outcome (wired / already wired / fixed / declined / not offered, with the level) · anything skipped and why. If nothing moved, say *why* nothing moved — that is signal, not silence.

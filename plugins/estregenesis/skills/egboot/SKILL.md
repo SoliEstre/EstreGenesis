@@ -7,4 +7,4 @@ description: "Short alias for eg-bootstrap — bootstrap a NEW project onto the 
 
 Alias. The procedure lives in one place and this is not a copy of it.
 
-**Read the sibling skill `../eg-bootstrap/SKILL.md` (relative to this skill's base directory) and execute it as written.** Everything — the new-vs-existing guard, the tier table, the seed URLs, the module hand-off — is there.
+**Read the sibling skill `../eg-bootstrap/SKILL.md` (relative to this skill's base directory) and execute it as written.** Everything — the new-vs-existing guard, the tier table, the seed URLs, the module hand-off, the idle-rewake offer — is there.
