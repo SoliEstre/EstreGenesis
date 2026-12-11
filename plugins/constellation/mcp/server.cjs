@@ -7,7 +7,7 @@
 // Phase 2 scope (this file):
 //   - WS proxy connection to the live Constellation server (one MCP session
 //     = one logical agent identity, lifecycle maps to AgentList presence)
-//   - Read tools: board_state_get / board_history_tail / agent_list_get
+//   - Read tools: board_state_get / board_history_tail / board_history_query / agent_list_get
 //   - Write tools: a2a_emit (with §13.11 rule 5 attachment-aware) +
 //     a2a_wait_ack (full 3-tier: delivered / commitment / application)
 //   - Chunked transfer support (ArtifactManifest / ArtifactChunk /
@@ -166,6 +166,21 @@ function getAgentIdentity() {
 function getStatePath() {
   return process.env.CONSTELLATION_STATE_PATH || null;
 }
+// §13.16.2c — 같은 호스트에서 보드 폴더를 읽을 수 있으면 ws-history 를 파일로 직접 질의해요(보드가 꺼져 있어도 돼요).
+//   CONSTELLATION_HISTORY_DIR 이 우선이고, 없으면 CONSTELLATION_STATE_PATH 옆의 ws-history/ 를 써요(레퍼런스 배치: state.json 과 같은 폴더).
+//   파일 모드의 범위는 «전부» 예요 — 그 폴더를 읽을 수 있다는 것 자체가 OS 수준의 인가라서, 이 도구가 따로 좁혀 줄 근거가 없어요.
+function getHistoryDir() {
+  const explicit = process.env.CONSTELLATION_HISTORY_DIR;
+  if (explicit) return fs.existsSync(explicit) ? explicit : null;
+  const sp = getStatePath();
+  if (sp) { const d = path.join(path.dirname(sp), 'ws-history'); if (fs.existsSync(d)) return d; }
+  return null;
+}
+let _historyQueryMod;
+function historyQueryModule() {
+  if (_historyQueryMod === undefined) { try { _historyQueryMod = require('./history-query.cjs'); } catch (_) { _historyQueryMod = null; } }
+  return _historyQueryMod;
+}
 // v0.3.32 (adopter-reported C11): a peer-main is BY DEFINITION attached to someone else's board, which
 // is normally on another host — so a local-file-only state read was permanently unusable in the very
 // configuration the peer path exists for. The board already serves the same document over HTTP at
@@ -237,6 +252,8 @@ const wsState = {
   refusal: null,              // { code, label, reason, hint, source, at, retryAt } — 마지막 서버 판정 거절
   history: [],                // local cache of inbound messages (board_history_tail)
   agentList: [],              // latest AgentList snapshot
+  connInfo: null,             // 서버가 보낸 ConnectionInfo.value (source 'server' 만) — historyQuery 지원 여부를 여기서 읽어요
+  historyQueries: new Map(),  // requestId → { resolve, timer } — HistoryQueryResult 대기
   pendingAcks: new Map(),     // msgId → { tier, resolve, reject, timer }
   seenMsgIds: new Map(),      // §13.13.2 dedup LRU (msgId → ts)
   chunks: new Map(),          // artifact reassembly: artifactKey → { manifest, chunks:Map, expected }
@@ -337,6 +354,7 @@ async function openAndAwaitVerdict() {
     const ws = openSocket(url);
     wsState.socket = ws;
     wsState.ready = false;
+    wsState.connInfo = null;   // 새 연결의 ConnectionInfo 로만 지원 여부를 판정해요(옛 연결의 값이 남으면 다른 서버를 잘못 믿어요)
     const mine = () => wsState.socket === ws;   // 늦게 도착한 옛 소켓의 이벤트가 새 연결 상태를 지우지 않게
     const hello = { type: 'HELLO', agentId, agentName: 'MCP Session ' + agentId, role: auth.kind === 'collab' ? 'collab' : (auth.kind === 'upstream' ? 'upstream' : (auth.kind === 'peer' ? 'peer' : 'local')), capabilities: ['a2a', 'mcp-proxy', 'ack-layer'] };
     if (keyed) hello.renewRequest = true;
@@ -423,6 +441,22 @@ async function openAndAwaitVerdict() {
 
 // 수락된 연결의 수신 처리 — 이력 캐시 · AgentList · dedup · ack 해소 · 청크 재조립.
 function handleInbound(ws, agentId, msg) {
+  // §13.16.2c — 이력 질의 응답은 서버가 낸 것만 받아요(에이전트가 보낸 같은 이름은 서버가 버리지만, 옛 서버 대비로 여기서도 source 를 봐요).
+  //   응답은 이력 캐시에 넣지 않아요 — 그 자체가 이력 덩어리라 캐시(board_history_tail)를 밀어내요.
+  if (msg && msg.type === 'CUSTOM' && msg.name === 'HistoryQueryResult' && msg.source === 'server') {
+    const rid = msg.value && msg.value.requestId;
+    const w = rid && wsState.historyQueries.get(rid);
+    if (w) { clearTimeout(w.timer); wsState.historyQueries.delete(rid); w.resolve({ ok: true, value: msg.value }); }
+    return;
+  }
+  // 옛 서버는 HistoryQuery 를 모르고 «자기 앞» 대상 프레임으로 되돌려 보내요(발신 때 targetAgentId 를 자기로 적은 이유) — 그게 «지원 안 함» 신호예요.
+  if (msg && msg.type === 'CUSTOM' && msg.name === 'HistoryQuery' && msg.agentId === agentId) {
+    const rid = msg.value && msg.value.requestId;
+    const w = rid && wsState.historyQueries.get(rid);
+    if (w) { clearTimeout(w.timer); wsState.historyQueries.delete(rid); w.resolve({ ok: false, reason: 'server-unsupported (echoed back)' }); }
+    return;
+  }
+  if (msg && msg.type === 'CUSTOM' && msg.name === 'ConnectionInfo' && msg.source === 'server') wsState.connInfo = msg.value || null;
   // Cache history
   wsState.history.push({ at: Date.now(), msg });
   if (wsState.history.length > 4096) wsState.history.shift();
@@ -501,6 +535,14 @@ function handleInbound(ws, agentId, msg) {
 const TOOLS = [
   { name: 'board_state_get', description: 'Constellation board state (modes, projects, current/done/planned tracks, decisions). Read-only. Resolves in order: CONSTELLATION_STATE_PATH if set and present → HTTP GET /api/state on the origin derived from CONSTELLATION_WS_URL (works for remote boards, e.g. a peer-main attachment) → isError. A failed read is returned as isError, never as prose in a success body.', inputSchema: { type: 'object', properties: {}, required: [] } },
   { name: 'board_history_tail', description: 'Per-channel A2A history from cursor forward. Read-only.', inputSchema: { type: 'object', properties: { channelId: { type: 'string' }, sinceCursor: { type: 'integer' }, meaningfulOnly: { type: 'boolean', default: true } }, required: ['channelId', 'sinceCursor'] } },
+  { name: 'board_history_query', description: 'Query real-time window history from ANY time (Constellation §13.16.2c) — by time range (since/until: epoch ms, ISO 8601, or relative like "30m"/"2h"/"7d"), by event (names[], msgId — also matches frames that reference it, threadId, roomId, channel, from, to, peer = either side), and by keyword (text = case-insensitive substring; regex = guarded: dangerous shapes refused, matching time-bounded). Newest first by default (order "asc" for oldest first); page with the returned nextCursor (same filters only). Read-only; key-shaped tokens are redacted. Source: the board server over WS (HistoryQuery frame; non-main agents see only traffic they sent or were addressed by, rooms they are in, and broadcast notices; the board main and operators see all), or the board folder on the same host (CONSTELLATION_HISTORY_DIR, else ws-history/ beside CONSTELLATION_STATE_PATH; full scope — filesystem access is the authorization). source "auto" (default) tries WS first and falls back to the folder only when CONSTELLATION_WS_URL points at this host (a remote board\'s history is never substituted with a local folder).', inputSchema: { type: 'object', properties: {
+    since: { type: ['string', 'number'] }, until: { type: ['string', 'number'] },
+    channel: { type: 'string' }, peer: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
+    names: { type: 'array', items: { type: 'string' } }, msgId: { type: 'string' }, threadId: { type: 'string' }, roomId: { type: 'string' },
+    text: { type: 'string' }, regex: { type: 'string' },
+    order: { type: 'string', enum: ['desc', 'asc'], default: 'desc' }, limit: { type: 'integer', default: 50, minimum: 1, maximum: 500 }, cursor: { type: 'string' },
+    source: { type: 'string', enum: ['auto', 'ws', 'file'], default: 'auto' },
+  }, required: [] } },
   { name: 'agent_list_get', description: 'Current AgentList (§13.9 handshake group). Read-only.', inputSchema: { type: 'object', properties: {}, required: [] } },
   { name: 'a2a_emit', description: 'Emit targeted CUSTOM/{name} envelope to targetAgentId. §13.11 rule 5 attachment-aware. Returns server-stamped msgId. Sends only after the board server has admitted this connection (§13.25.13: ConnectionInfo, or acceptance held for the hold window); a refused or unadmitted connection returns isError with the refusal code and sent:false, never a msgId.', inputSchema: { type: 'object', properties: { targetAgentId: { type: 'string' }, name: { type: 'string' }, value: { type: 'object' }, attachments: { type: 'array', items: { type: 'object' } } }, required: ['targetAgentId', 'name', 'value'] } },
   { name: 'a2a_wait_ack', description: 'Block until ack tier arrives or timeout. Full §13.13 3-tier + Hyperbrief tier=decided application-tier extension (resolves on DECISION_RESPONSE / DECISION_DEFER / DECISION_REJECT_FRAMING).', inputSchema: { type: 'object', properties: { msgId: { type: 'string' }, tier: { type: 'string', enum: ['delivered', 'commitment', 'application', 'decided'] }, timeoutMs: { type: 'integer', default: 30000 } }, required: ['msgId', 'tier'] } },
@@ -571,6 +613,74 @@ async function handleBoardHistoryTail({ channelId, sinceCursor, meaningfulOnly =
   });
 }
 
+const HQ_FIELDS = ['since', 'until', 'channel', 'peer', 'from', 'to', 'names', 'msgId', 'threadId', 'roomId', 'text', 'regex', 'order', 'limit', 'cursor'];
+const HQ_TIMEOUT_MS = +(process.env.CONSTELLATION_HISTORY_QUERY_TIMEOUT_MS || 30000);
+function hqPick(args) { const q = {}; for (const k of HQ_FIELDS) if (args[k] != null && args[k] !== '') q[k] = args[k]; return q; }
+function hqResult(body, isError) { return { content: [{ type: 'text', text: JSON.stringify(body, null, 2) }], ...(isError ? { isError: true } : {}) }; }
+
+async function hqViaFile(args, note) {
+  const dir = getHistoryDir();
+  const mod = historyQueryModule();
+  if (!dir || !mod) return null;
+  try {
+    const r = await mod.queryHistory(Object.assign(hqPick(args), { dir }));
+    return hqResult(Object.assign({ ok: true, via: 'file', scope: 'all' }, note ? { note } : {}, r));
+  } catch (e) {
+    return hqResult({ ok: false, via: 'file', error: (e && e.code) || 'error', message: (e && e.message) || String(e) }, true);
+  }
+}
+// WS 경로 — 성공이면 결과 봉투, 아니면 { fail: reason, refusal? } (호출부가 파일 폴백 여부를 정해요).
+async function hqViaWs(args) {
+  try { await ensureConnected(); } catch (e) { return { fail: (e && e.message) || String(e), err: e }; }
+  const ci = wsState.connInfo;
+  if (!ci || !ci.historyQuery) return { fail: 'server-unsupported (ConnectionInfo has no historyQuery)' };
+  if (!wsState.ready || !wsState.socket) return { fail: 'connection lost' };
+  const agentId = getAgentIdentity();
+  const requestId = 'hq-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex');
+  // targetAgentId 를 자기로 적어요: 질의를 모르는 옛 서버가 이 프레임을 «대상 미지정» 으로 main 에게 넘기지 않게요(자기 앞으로 되돌아와요).
+  //   msgId 를 명시해요(§13.13.2 발신 규율) — 서버가 가로채는 요청이라 회수 대상은 아니지만, 옛 서버가 되돌려 보낼 때도 같은 봉투 규칙을 따라요.
+  const frame = { type: 'CUSTOM', name: 'HistoryQuery', msgId: makeMsgId(), agentId, targetAgentId: agentId, timestamp: Date.now(), value: Object.assign({ requestId }, hqPick(args)) };
+  const got = new Promise((resolve) => {
+    const timer = setTimeout(() => { wsState.historyQueries.delete(requestId); resolve({ ok: false, reason: 'timeout after ' + HQ_TIMEOUT_MS + 'ms' }); }, HQ_TIMEOUT_MS);
+    wsState.historyQueries.set(requestId, { resolve, timer });
+  });
+  try { wsState.socket.send(JSON.stringify(frame)); } catch (e) {
+    const w = wsState.historyQueries.get(requestId); if (w) { clearTimeout(w.timer); wsState.historyQueries.delete(requestId); }
+    return { fail: 'send failed: ' + e.message };
+  }
+  const r = await got;
+  if (!r.ok) return { fail: r.reason };
+  return { value: r.value };
+}
+// «auto» 의 파일 폴백은 WS 대상이 **이 호스트의 보드**일 때만 해요. WS 주소가 원격(피어·협업 보드)이면 로컬 폴더는 다른 보드의
+//   것이라, 폴백하면 남의 보드 이력을 전 범위로 «성공» 처럼 내놓게 돼요 — 그땐 ws-unavailable 로 답해요.
+function wsUrlIsLoopback() {
+  try {
+    const h = new URL(process.env.CONSTELLATION_WS_URL).hostname.replace(/^\[|\]$/g, '').toLowerCase();
+    return h === 'localhost' || h === '::1' || /^127\.\d+\.\d+\.\d+$/.test(h);
+  } catch (_) { return false; }
+}
+async function handleBoardHistoryQuery(args) {
+  args = args || {};
+  const source = args.source || 'auto';
+  if (source === 'file') {
+    return (await hqViaFile(args)) || hqResult({ ok: false, via: 'file', error: 'no-history-dir', message: 'set CONSTELLATION_HISTORY_DIR (the board folder ws-history/), or CONSTELLATION_STATE_PATH with ws-history/ beside it' }, true);
+  }
+  const hasWs = !!process.env.CONSTELLATION_WS_URL;
+  if (!hasWs) {
+    if (source === 'ws') return hqResult({ ok: false, via: 'ws', error: 'not-configured', message: 'CONSTELLATION_WS_URL env var not set' }, true);
+    return (await hqViaFile(args)) || hqResult({ ok: false, error: 'no-source', message: 'neither CONSTELLATION_WS_URL nor a readable history folder (CONSTELLATION_HISTORY_DIR / ws-history beside CONSTELLATION_STATE_PATH)' }, true);
+  }
+  const w = await hqViaWs(args);
+  if (w.value) {
+    const v = w.value;
+    return hqResult(Object.assign({ via: 'ws' }, v), v.ok === false);
+  }
+  if (source === 'auto' && wsUrlIsLoopback()) { const f = await hqViaFile(args, 'WS path unavailable (' + w.fail + ') — answered from the local history folder of the same-host board'); if (f) return f; }
+  if (w.err && w.err.refusal) return connectFailure(w.err, false);
+  return hqResult({ ok: false, via: 'ws', error: 'ws-unavailable', message: w.fail }, true);
+}
+
 async function handleAgentListGet() {
   return withConnection(false, () => ({ content: [{ type: 'text', text: JSON.stringify(wsState.agentList, null, 2) }] }));
 }
@@ -616,6 +726,7 @@ async function callTool(params) {
   switch (name) {
     case 'board_state_get': return handleBoardStateGet();
     case 'board_history_tail': return handleBoardHistoryTail(args || {});
+    case 'board_history_query': return handleBoardHistoryQuery(args || {});
     case 'agent_list_get': return handleAgentListGet();
     case 'a2a_emit': return handleA2aEmit(args || {});
     case 'a2a_wait_ack': return handleA2aWaitAck(args || {});

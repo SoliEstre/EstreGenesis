@@ -36,6 +36,9 @@ access.json
 # session. Reference impl source (*.cjs, *.sh, *.md) stays tracked; these jsonl
 # operational artifacts do not. Memory feedback_workspace_cleanliness applies.
 constellation/reference/runtime/*.jsonl
+# Channel history store (ring + archived/ + uncapped journal/, §13.16.2c) — written when the reference server
+# runs in place (checks that boot it from this folder). Runtime state, never tracked (§13.28.2).
+constellation/reference/runtime/ws-history/
 
 # Ultrasafe runtime working dir — adopter-repo state (state.json + finding/audit
 # JSONL). The PreToolUse hook records publish-command previews here; even with

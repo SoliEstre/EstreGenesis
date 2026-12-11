@@ -230,6 +230,26 @@ function sendJson(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(obj));
 }
+// §13.32.3 · §13.23.2 · §13.24.3 — 보드 정체는 배포 설정 backends.json 에 있어요: 최상위 `board` = boardId, `boardTitle` = 이름.
+//   찾는 순서 = BACKENDS_FILE env → 서버 옆 → public/(대시보드가 상대 경로로 읽는 사본). 파일 mtime 이 바뀔 때만 다시 읽어요.
+//   두 칸만 꺼내고(짧은 문자열로 잘라서) 나머지(명부·모델)는 이 엔드포인트로 내보내지 않아요. 없으면 null — «모름» 이지 기본값이 아니에요.
+let _boardIdCache = { file: null, mtimeMs: -1, v: { boardId: null, boardTitle: null } };
+function wsBoardIdentity() {
+  const cands = [process.env.BACKENDS_FILE, path.join(DIR, 'backends.json'), path.join(PUBLIC, 'backends.json')].filter(Boolean);
+  for (const f of cands) {
+    let st; try { st = fs.statSync(f); } catch { continue; }
+    if (_boardIdCache.file === f && _boardIdCache.mtimeMs === st.mtimeMs) return _boardIdCache.v;
+    let v = { boardId: null, boardTitle: null };
+    try {
+      const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+      const s = (x) => (typeof x === 'string' && x.trim() ? x.trim().slice(0, 120) : null);
+      v = { boardId: s(j && j.board), boardTitle: s(j && j.boardTitle) };
+    } catch {}
+    _boardIdCache = { file: f, mtimeMs: st.mtimeMs, v };
+    return v;
+  }
+  return { boardId: null, boardTitle: null };
+}
 // v2.4.99 §13.25.11 (Ultrasafe it-1 web-01) — 상태변경 POST 의 CSRF 가드. 종전 게이트는 isLoopbackIp() **단독**이었고,
 //   그 조건은 «같은 기계의 브라우저» 도 만족해요 — 어느 페이지의 JS 가 쐈든 무관하게. 그래서 운영자가 방문한 임의의
 //   페이지가 access.json 을 다시 쓰고(allowlist 비우기 · requireKey 해제) 곧바로 /api/restart 로 적용까지 할 수
@@ -338,7 +358,10 @@ const server = http.createServer((req, res) => {
   // 계정이 0이면 whoami 가 `loginRequired:false` 를 돌려주고 화면은 종전 그대로 떠요. 첫 계정 생성은
   //   «아직 아무도 없을 때만» 열려 있어요(부트스트랩) — 계정이 생긴 뒤의 추가·삭제는 로그인한 운영자만.
   if (url === '/api/whoami') {
-    return sendJson(res, 200, { loginRequired: operatorAuth.enabled(), operator: operatorAuth.enabled() ? operatorAuth.operatorOfReq(req) : null, operatorCount: operatorAuth.count() });
+    // §13.32.3 — 보드 정체(boardId · boardTitle · port)도 실어요. 같은 포트에 «다른 보드» 가 떠 있는지를 소비자가 가를 수
+    //   있어야 해서요(포트는 선언된 의도이지 정체가 아니에요). 셋 다 비밀이 아니고 로그인 화면에도 보이는 값이라 인증 없이 줘요.
+    const id = wsBoardIdentity();
+    return sendJson(res, 200, { loginRequired: operatorAuth.enabled(), operator: operatorAuth.enabled() ? operatorAuth.operatorOfReq(req) : null, operatorCount: operatorAuth.count(), boardId: id.boardId, boardTitle: id.boardTitle, port: PORT });
   }
   if (url === '/api/login' && req.method === 'POST') {
     if (!sameOriginPost(req)) return sendJson(res, 403, CSRF_403);
@@ -1596,6 +1619,10 @@ const HISTDIR = path.join(DIR, 'ws-history');        // 채널별 .jsonl 디렉�
 //   ⚠ 같은 정책이 `history-store.cjs` 에도 있어요(모듈 floor). 두 값이 갈라지면 검사가 잡아요
 //     (`verify-history-policy-parity`) — 이 파일이 라이브 경로고 그 파일이 채택자 경로예요.
 const HIST_CAP = Number(process.env.HIST_CAP || 1000);   // 채널당 보관 이벤트 수
+// §13.16.2c 이력 질의 모듈 — 없어도 서버는 떠요(옛 배포가 server.cjs 만 동기한 경우): 저널·HistoryQuery 만 꺼지고
+//   ConnectionInfo 에 historyQuery 를 싣지 않아서 클라이언트가 «지원 안 함» 을 알아요.
+let historyQuery = null;
+try { historyQuery = require('./history-query.cjs'); } catch (e) { console.warn('[ws] history-query.cjs 를 못 불러왔어요 — 저널·HistoryQuery 꺼짐: %s', e.message); }
 const wsHistByChan = new Map();                      // 채널키 → events[]
 const wsBuf = new Map();                             // 채널키 → { msg:Map, tool:Map } 스트리밍 누적 버퍼
 const _histT = new Map();                            // 채널키 → debounce 타이머
@@ -1641,6 +1668,84 @@ function wsStore(ck, ev) {
     if (typeof ev.text === 'string' && ev.text.length > 8000) ev = Object.assign({}, ev, { text: ev.text.slice(0, 8000) + '…(truncated)' });
   }
   let a = wsHistByChan.get(ck); if (!a) { a = []; wsHistByChan.set(ck, a); } a.push(ev); if (a.length > HIST_CAP) wsHistByChan.set(ck, a.slice(-HIST_CAP)); wsSaveChan(ck);
+  wsJournalAppend(ck, ev);
+}
+// §13.16.2c — **잘리지 않는 저널.** 위 링(채널당 HIST_CAP)은 디스크에도 통째로 다시 써져서, 링 밖으로 밀린 대화는
+//   어디에도 안 남았어요 — «언제 대화든 조회» 가 원리적으로 불가능했던 이유예요. 링은 접속 페이로드·대시보드용으로
+//   그대로 두고, 저장되는 사건(wsStore 를 지나는 것 = 링과 같은 집합)을 채널별·월별 append-only 파일에 한 줄씩 더 남겨요.
+//   ws-history/journal/<채널>/<YYYY-MM>.jsonl — 읽는 쪽은 history-query.cjs 예요. 끄려면 WS_HISTORY_JOURNAL=0.
+//   삭제(CloseChannel·DeleteChannelHistory)는 저널도(그리고 아카이브 파일도) 지워요 — 명시적 삭제를 저널이 몰래 되살리면 안 돼요.
+//   **크기 상한:** wsStore 가 자르는 건 최상위 text/result/content 뿐이라 CUSTOM value 는 통째로 와요. 영구 보관인 저널은 그걸
+//   그대로 쌓지 않아요 — 첨부 조각(ArtifactChunk 등 value.data)은 본문 대신 크기만, 한 줄이 WS_HISTORY_JOURNAL_MAX_EVENT_BYTES
+//   (기본 64KiB)를 넘으면 큰 칸을 크기 표지로 바꿔 적어요(식별 칸 msgId·agentId·timestamp 는 그대로 → 질의로 찾을 수 있어요).
+//   **보존 기간:** WS_HISTORY_JOURNAL_MONTHS=N 이면 N 개월보다 오래된 월 파일을 기동 때와 하루 한 번 지워요. 기본 0 = 무기한.
+const WS_JOURNAL_ON = process.env.WS_HISTORY_JOURNAL !== '0';
+const JOURNALDIR = path.join(HISTDIR, 'journal');
+const WS_JOURNAL_MAX_EVENT = Math.max(4096, Number(process.env.WS_HISTORY_JOURNAL_MAX_EVENT_BYTES || 64 * 1024));
+const WS_JOURNAL_MONTHS = Math.max(0, Math.floor(Number(process.env.WS_HISTORY_JOURNAL_MONTHS || 0)));
+let _journalReady = false;
+function wsJournalLine(ev) {
+  if (ev && ev.type === 'CUSTOM' && typeof ev.name === 'string' && /^Artifact/.test(ev.name) && ev.value && typeof ev.value === 'object' && typeof ev.value.data === 'string') {
+    ev = Object.assign({}, ev, { value: Object.assign({}, ev.value, { data: { _journalOmitted: { chars: ev.value.data.length } } }) });
+  }
+  let line = JSON.stringify(ev);
+  if (line.length <= WS_JOURNAL_MAX_EVENT) return line;
+  const out = {};
+  for (const k of Object.keys(ev)) {
+    const x = ev[k];
+    const n = typeof x === 'string' ? x.length : (x && typeof x === 'object' ? (JSON.stringify(x) || '').length : 0);
+    if (n <= 2048) out[k] = x;
+    else out[k] = typeof x === 'string' ? x.slice(0, 2000) + '…(journal truncated)' : { _journalOmitted: { chars: n } };
+  }
+  out._journalTruncated = { chars: line.length };
+  return JSON.stringify(out);
+}
+function wsJournalAppend(ck, ev) {
+  if (!WS_JOURNAL_ON || !historyQuery || !_journalReady) return;   // 옮겨 심기 전(레거시 마이그레이션 재생 중)엔 쓰지 않아요 — 심기가 같은 사건을 한 벌 더 넣어요
+  try {
+    const d = path.join(JOURNALDIR, historyQuery.journalDirName(ck));
+    fs.mkdirSync(d, { recursive: true });
+    fs.appendFileSync(path.join(d, historyQuery.monthOf(ev && ev.timestamp) + '.jsonl'), wsJournalLine(ev) + '\n');
+  } catch (e) { if (!wsJournalAppend._warned) { wsJournalAppend._warned = true; console.warn('[ws journal] 저널 쓰기 실패 — 이후 같은 오류는 말하지 않아요: %s', e.message); } }
+}
+// 저널 도입 전의 링·아카이브 내용을 한 번 옮겨 심어요(표지 파일 .seeded). 안 하면 도입 전 대화가 링에서 밀리는 순간 사라져요.
+function wsJournalSeed() {
+  if (!WS_JOURNAL_ON || !historyQuery) return;
+  const mark = path.join(JOURNALDIR, '.seeded');
+  if (fs.existsSync(mark)) return;
+  let n = 0;
+  try {
+    // 저널이 이미 살아 있었으면(채널 폴더가 있음) 옮겨 심을 게 아니라 표지만 — 또 심으면 같은 사건이 두 벌 돼요.
+    try { if (fs.readdirSync(JOURNALDIR, { withFileTypes: true }).some((d) => d.isDirectory())) { fs.writeFileSync(mark, JSON.stringify({ seededAt: new Date().toISOString(), events: 0, note: 'journal already live' }) + '\n'); return; } } catch {}
+    const groups = new Map();   // 파일 경로 → 줄들
+    const add = (ev) => { if (!ev || typeof ev !== 'object') return; const f = path.join(JOURNALDIR, historyQuery.journalDirName(wsMsgChan(ev)), historyQuery.monthOf(ev.timestamp) + '.jsonl'); let g = groups.get(f); if (!g) { g = []; groups.set(f, g); } g.push(wsJournalLine(ev)); n++; };
+    for (const a of wsHistByChan.values()) for (const ev of a) add(ev);
+    try { for (const f of fs.readdirSync(ARCHDIR)) { if (!f.endsWith('.jsonl')) continue; for (const l of fs.readFileSync(path.join(ARCHDIR, f), 'utf8').split('\n')) { if (!l.trim()) continue; try { add(JSON.parse(l)); } catch {} } } } catch {}
+    if (!n) return;   // 심을 게 없으면 아무것도 안 만들어요 — 첫 사건이 저널을 열고, 그 폴더가 다음 기동의 «이미 살아 있음» 표지가 돼요
+    for (const [f, lines] of groups) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.appendFileSync(f, lines.join('\n') + '\n'); }
+    fs.mkdirSync(JOURNALDIR, { recursive: true });
+    fs.writeFileSync(mark, JSON.stringify({ seededAt: new Date().toISOString(), events: n }) + '\n');
+    if (n) console.log('[ws journal] 저널 시작 — 기존 링·아카이브 %d건을 옮겨 심었어요', n);
+  } catch (e) { console.warn('[ws journal] 초기 옮겨 심기 실패: %s', e.message); }
+}
+function wsJournalPrune() {   // WS_HISTORY_JOURNAL_MONTHS — 월 파일 이름(YYYY-MM)으로만 판정해요
+  if (!WS_JOURNAL_ON || !WS_JOURNAL_MONTHS) return;
+  const d = new Date(); const cut = d.getUTCFullYear() * 12 + d.getUTCMonth() - WS_JOURNAL_MONTHS;   // 이 달(포함)보다 앞선 달은 지워요
+  let n = 0;
+  try {
+    for (const c of fs.readdirSync(JOURNALDIR, { withFileTypes: true })) {
+      if (!c.isDirectory()) continue;
+      for (const f of fs.readdirSync(path.join(JOURNALDIR, c.name))) {
+        const m = /^(\d{4})-(\d{2})\.jsonl$/.exec(f);
+        if (m && Number(m[1]) * 12 + Number(m[2]) - 1 < cut) { try { fs.unlinkSync(path.join(JOURNALDIR, c.name, f)); n++; } catch {} }
+      }
+    }
+  } catch {}
+  if (n) console.log('[ws journal] 보존 기간(%d개월) 밖 월 파일 %d개를 지웠어요', WS_JOURNAL_MONTHS, n);
+}
+function wsJournalDelete(ck) {
+  if (!historyQuery) return;
+  try { fs.rmSync(path.join(JOURNALDIR, historyQuery.journalDirName(ck)), { recursive: true, force: true }); } catch {}
 }
 function wsRecord(msg) {
   if (!msg || !msg.type || msg.type === 'HELLO' || msg.type === 'SERVER_HELLO') return;
@@ -1677,6 +1782,8 @@ function wsCloseChannelHist(agentId) {   // 영구 삭제 — 채널 파일·메
   if (_histT.has(ck)) { clearTimeout(_histT.get(ck)); _histT.delete(ck); }   // debounce 저장 취소 — 삭제 후 빈 파일 재생성 방지
   wsHistByChan.delete(ck); wsBuf.delete(ck);
   try { fs.unlinkSync(wsHistFile(ck)); } catch {}
+  try { fs.unlinkSync(wsArchFile(ck)); } catch {}   // 닫혀 있던(아카이브) 채널을 지울 때도 — 이력 질의가 archived/ 를 읽어서, 남기면 지운 대화가 되살아나요
+  wsJournalDelete(ck);   // §13.16.2c — 명시적 삭제는 저널까지
 }
 // v2.4.59 — 채널별 role 영속 (그룹 오분류 fix): cold/archived 스텁엔 role 이 없어 대시보드가
 // 키-형태 기반 기본값(local)으로 추락 — upstream/collab/peer 가 끊기면 로컬 그룹에 표시되던 버그.
@@ -2116,6 +2223,8 @@ function wsMigrate() {   // 1회: 레거시 ws-history.json → 채널별 압축
   console.log('[ws migrate] ws-history.json(%d evts) → ws-history/ 압축 분리(%d ch)', legacy.length, wsHistByChan.size);
 }
 if (fs.existsSync(HISTDIR)) wsLoadAll(); else wsMigrate();
+wsJournalSeed(); _journalReady = true; wsJournalPrune();   // §13.16.2c — 링 적재 뒤 한 번 옮겨 심고 나서 저널 쓰기를 열어요
+if (WS_JOURNAL_MONTHS) { const _jp = setInterval(wsJournalPrune, 24 * 3600 * 1000); if (_jp.unref) _jp.unref(); }
 function wsAgentList() {
   return [...wsAgents.entries()].filter(([, c]) => c.alive).map(([id, c]) => ({ agentId: id, agentName: c.meta.agentName || id, role: wsAgentRole(c) }));
 }
@@ -2215,7 +2324,7 @@ function wsRoomOp(conn, msg) {                               // RoomCreate/RoomJ
     const room = {
       roomId, topic: String(v.topic || '(no topic)').slice(0, 200), mode: v.mode === 'persistent' ? 'persistent' : 'temporary',
       moderated: !!v.moderated,
-      participants: ids.map((id) => ({ agentId: id, role: id === v.moderator ? 'moderator' : 'participant', voice: true, speakerClass: 'agent' })),
+      participants: ids.map((id) => ({ agentId: id, role: id === v.moderator ? 'moderator' : 'participant', voice: true, speakerClass: 'agent', joinedAt: Date.now() })),   // joinedAt — §13.16.2c 이력 질의의 방 가시 범위 시작
       floor: { holder: null, queue: [] },
       budgets: Object.assign({}, WS_ROOM_BUDGET_DEFAULTS, (typeof v.budgets === 'object' && v.budgets) || {}),
       artifacts: { header: v.header || null, decisions: [], summary: null },
@@ -2231,7 +2340,7 @@ function wsRoomOp(conn, msg) {                               // RoomCreate/RoomJ
   const room = wsRoomFind(v.roomId); if (!room && NEED_ROOM.includes(msg.name)) { wsRoomGuardNotify(conn, { roomId: String(v.roomId || '?'), participants: [] }, 'no-such-room', msg, 'ignored'); return true; }
   if (msg.name === 'RoomJoin') {
     const id = String(v.agentId || conn.meta.agentId || ''); if (!id) return true;
-    if (!room.participants.some((p) => p.agentId === id)) { room.participants.push({ agentId: id, role: 'participant', voice: !room.moderated, speakerClass: 'agent' }); wsRoomsSave(); }
+    if (!room.participants.some((p) => p.agentId === id)) { room.participants.push({ agentId: id, role: 'participant', voice: !room.moderated, speakerClass: 'agent', joinedAt: Date.now() }); wsRoomsSave(); }
     wsRoomBroadcast(room, wsRoomEvent('RoomJoined', { roomId: room.roomId, agentId: id })); return true;
   }
   if (msg.name === 'RoomLeave') {
@@ -2318,6 +2427,76 @@ function wsRoomMessage(conn, msg) {                          // roomId 실린 CU
   }
   wsToBoards(msg); wsRecord(msg);                             // 대시보드 관찰 + room:<id> 채널 영속 (wsMsgChan roomId 분기)
   try { push.maybePush(msg); } catch {}
+}
+// §13.16.2c — 이력 질의 (HistoryQuery → HistoryQueryResult). 요청자에게만 답하고 기록하지 않아요(RequestRoomArtifacts 와 같은 결).
+//   인가: wsOperatorAuthz 를 통과한 연결(인가된 보드 · 호스트-로컬 main)은 전부, 나머지 에이전트(local·collab·peer·upstream)는
+//   «자기가 보냈거나 받은 것 + 지금 참여 중인 방 + 전원 방송 공지» 만 — 협업 상대가 남의 대화를 이 길로 읽으면 안 돼요.
+//   방은 **합류 시각 이후** 의 말만 — RoomJoin 은 인가 없이 아무 방에나 들어갈 수 있어서(v1 관대), 합류 전 대화까지 열면
+//   «스스로 합류 → 방 이력 전체» 가 own 범위를 우회해요. 방을 만들 때 넣은 참여자는 방 생성 시각부터예요.
+//   한도: 에이전트(보드 연결은 연결) 단위 분당 HISTORY_QUERY_RATE_PER_MIN(기본 30) — 재접속으로 초기화되지 않게 연결이 아니라
+//   식별자에 걸어요 · 식별자당 동시 1건 · 서버 전체 동시 HISTORY_QUERY_MAX_INFLIGHT(기본 2) · 응답 본문 HISTORY_QUERY_MAX_BYTES
+//   (기본 512KiB) · 훑기 예산(시간 15초 · 5백만 줄) · 정규식 대조 CPU 합계 HISTORY_QUERY_REGEX_BUDGET_MS(기본 500, vm 시간 제한으로
+//   강제 — 이벤트 루프를 세우는 상한이에요) — 넘으면 «부분을 전부로» 내지 않고 오류로 답해요. 요청한 연결이 끊기면 훑기를 멈춰요.
+//   모듈이 만든 오류(bad-* · scan-budget)만 사유를 그대로 돌려주고, 그 밖의 오류는 «internal» 만 — 파일 시스템 오류 문구엔 호스트의
+//   절대 경로가 들어 있어요(사유는 서버 로그에만).
+const HQ_RATE_PER_MIN = Number(process.env.HISTORY_QUERY_RATE_PER_MIN || 30);
+const HQ_MAX_BYTES = Number(process.env.HISTORY_QUERY_MAX_BYTES || 512 * 1024);
+const HQ_MAX_INFLIGHT = Math.max(1, Number(process.env.HISTORY_QUERY_MAX_INFLIGHT || 2));
+const HQ_REGEX_BUDGET_MS = Math.max(1, Number(process.env.HISTORY_QUERY_REGEX_BUDGET_MS || 500));
+const _hqRate = new Map();   // 식별자 → 최근 1분 질의 시각들
+const _hqBusy = new Set();   // 질의 중인 식별자
+let _hqInflight = 0;
+function wsRoomJoinedAt(room, agentId) {   // 참여자의 합류 시각(ms). 기록이 없는 옛 방의 참여자는 방 생성 시각
+  const p = room.participants.find((x) => x.agentId === agentId);
+  const t = p && (typeof p.joinedAt === 'number' ? p.joinedAt : Date.parse(p.joinedAt || ''));
+  if (typeof t === 'number' && isFinite(t)) return t;
+  const c = Date.parse(room.createdAt || '');
+  return isFinite(c) ? c : 0;
+}
+async function wsHistoryQuery(conn, msg) {
+  const v = (msg && msg.value && typeof msg.value === 'object') ? msg.value : {};
+  const requestId = String(v.requestId || msg.msgId || msg.id || '').slice(0, 120) || null;
+  const reply = (value) => {
+    const ev = wscore.event('CUSTOM', { name: 'HistoryQueryResult', value: Object.assign({ requestId }, value) });
+    ev.source = 'server';
+    if (conn.meta.role === 'agent') ev.targetAgentId = conn.meta.agentId;
+    try { if (conn.alive) conn.send(ev); } catch {}
+  };
+  if (!historyQuery) return reply({ ok: false, error: 'unsupported', message: '이 서버엔 history-query.cjs 가 없어요' });
+  const now = Date.now();
+  const me = conn.meta.role === 'agent' ? conn.meta.agentId : null;
+  if (!conn.meta._hqId) conn.meta._hqId = 'conn:' + crypto.randomBytes(6).toString('hex');
+  const rk = me ? 'agent:' + me : conn.meta._hqId;   // 에이전트는 식별자 단위(재접속해도 같은 예산) · 보드 표면은 연결 단위
+  const rl = (_hqRate.get(rk) || []).filter((t) => now - t < 60000);
+  _hqRate.set(rk, rl);
+  if (_hqRate.size > 2000) for (const [k, a] of _hqRate) if (!a.length || now - a[a.length - 1] >= 60000) _hqRate.delete(k);
+  if (rl.length >= HQ_RATE_PER_MIN) return reply({ ok: false, error: 'rate-limited', retryAfterMs: 60000 - (now - rl[0]) });
+  if (_hqBusy.has(rk)) return reply({ ok: false, error: 'busy', message: '같은 요청자의 앞선 질의가 아직 끝나지 않았어요' });
+  if (_hqInflight >= HQ_MAX_INFLIGHT) return reply({ ok: false, error: 'busy', message: '서버가 다른 이력 질의를 처리 중이에요 — 잠시 뒤 다시', retryAfterMs: 1000 });
+  rl.push(now);
+  _hqBusy.add(rk); _hqInflight++;
+  const full = wsOperatorAuthz(conn);
+  let scope = null;
+  if (!full) {
+    const mine = [...wsRooms.values()].filter((r) => r.participants.some((p) => p.agentId === me));
+    const roomSince = {};
+    for (const r of mine) roomSince[r.roomId] = wsRoomJoinedAt(r, me);
+    scope = { agentId: me, rooms: mine.map((r) => r.roomId), roomSince };
+  }
+  // 링 저장은 1초 지연이라 디스크보다 메모리가 최신이에요 — 메모리분을 같이 넘기고 중복은 모듈이 걸러요.
+  const mem = function* () { for (const a of wsHistByChan.values()) yield* a; };
+  const signal = { get aborted() { return !conn.alive; } };
+  try {
+    const q = {};
+    for (const k of ['since', 'until', 'channel', 'peer', 'from', 'to', 'names', 'msgId', 'threadId', 'roomId', 'text', 'regex', 'order', 'limit', 'cursor']) if (v[k] != null) q[k] = v[k];
+    const r = await historyQuery.queryHistory(Object.assign(q, { dir: HISTDIR, extraEvents: mem(), scope, maxBytes: HQ_MAX_BYTES, regexBudgetMs: HQ_REGEX_BUDGET_MS, signal }));
+    reply(Object.assign({ ok: true, scope: full ? 'all' : 'own', journal: WS_JOURNAL_ON }, r));
+  } catch (e) {
+    const mine = !!(e && typeof e.code === 'string' && /^(bad-|scan-budget$|cancelled$)/.test(e.code));
+    if (!mine) console.warn('[ws history-query] 실패 from=%s: %s', me || 'board', e && e.message);
+    if (e && e.code === 'cancelled') return;   // 요청자가 이미 떠났어요
+    reply(mine ? { ok: false, error: e.code, message: e.message, scanned: e.scanned } : { ok: false, error: 'internal', message: '서버 내부 오류 — 자세한 사유는 서버 로그에 있어요' });
+  } finally { _hqBusy.delete(rk); _hqInflight--; }
 }
 // v2.4.111 §13.25.14 — 보드 상태 1회 전달. 접속 직후(무키) 또는 HELLO 통과 직후(유키) 중 **한 번만** 불려요.
 //   `_stateSent` 이 그 «한 번» 을 지켜요 — 재호출이 History 를 두 벌 보내면 어댑터 저장소가 다시 곱해져요(§7).
@@ -2576,6 +2755,8 @@ server.on('upgrade', (req, socket) => {
           agentId: conn.meta.agentId, role: _role, surface: (Array.isArray(msg.capabilities) && msg.capabilities.includes('mcp-proxy')) ? 'mcp' : 'agent',
           mayManageKeys: _role === 'main', mayRelayTargeted: true, keyed: !!conn.meta.upstreamKey,
           historyScope: 'active-channels+stubs',
+          // §13.16.2c — 언제 것이든 조회하는 길. 모듈이 없는 배포면 칸을 싣지 않아요(클라이언트가 «지원 안 함» 으로 읽어요).
+          historyQuery: historyQuery ? { frame: 'HistoryQuery', result: 'HistoryQueryResult', scope: wsOperatorAuthz(conn) ? 'all' : 'own', maxLimit: historyQuery.MAX_LIMIT } : undefined,
         } }));
       } catch {}
       // v2.4.111 §13.25.14 — 유키 연결은 여기까지 와야 보드 상태를 받아요 (위 upgrade 핸들러의 유예분).
@@ -2588,6 +2769,10 @@ server.on('upgrade', (req, socket) => {
       if (conn.meta.anonymous) return;                           // 익명 클라(agentId 누락) 메시지 무시 — relay/기록/탭 일절 안 함
       if (wsHandleOrch(conn, msg)) return;                       // 오케스트레이션 CUSTOM(RegisterUpstreamKey/RevokeUpstreamKey/SetMain/HandoffReady)
       if (msg && msg.type === 'CUSTOM' && (msg.name === 'Heartbeat' || msg.name === 'PersistentAdapterSmoke' || msg.name === 'Typing')) return;   // liveness/transient — relay·board·기록 안 함
+      // §13.16.2c — 이력 질의는 서버가 답하는 요청이라 relay·board·기록 어디에도 안 가요(대상 미지정 폴백이 main 에게 보내면 안 돼요).
+      //   결과 이름은 서버 전용이에요 — 에이전트가 같은 이름을 보내면 남에게 가짜 이력을 쥐여 줄 수 있어요.
+      if (msg && msg.type === 'CUSTOM' && msg.name === 'HistoryQuery') { wsHistoryQuery(conn, msg); return; }
+      if (msg && msg.type === 'CUSTOM' && msg.name === 'HistoryQueryResult') { console.warn('[ws] reserved-name HistoryQueryResult from agent %s — drop (서버 전용)', conn.meta.agentId); return; }
       // v2.4.165 Pantty §9 — **중계 문은 사람의 문이에요, 모델은 못 열어요.** 종전엔 에이전트 경로의 지목 중계가 이름을
       //   안 봐서, 등록된 에이전트(MCP a2a_emit 으로 움직이는 좌석 · 원격 열쇠 보유자 포함)가 'pty-host' 앞으로 PtyOpen/PtyData
       //   를 보내 셸을 열 수 있었고, 그 키 입력이 모든 보드에 방송되고 이력에도 남았어요. 입력 가족은 에이전트에게 닫혀 있고,
@@ -2776,6 +2961,8 @@ server.on('upgrade', (req, socket) => {
     }
     // 오케스트레이션 (board/사용자발 SetMain·RegisterUpstreamKey 등)
     if (wsHandleOrch(conn, msg)) return;
+    // §13.16.2c — 이력 질의는 방 분기보다 먼저: roomId 가 실린 질의가 방 발화로 중계·기록되면 안 돼요(에이전트 경로와 같은 자리).
+    if (msg && msg.type === 'CUSTOM' && msg.name === 'HistoryQuery') { wsHistoryQuery(conn, msg); return; }   // 보드 연결은 전 범위
     // v2.4.90 §13.33.4 — board 표면발 조직 선언도 같은 게이트(운영자 authz). 미달이면 relay·다른 board·기록 전에 drop + 로그.
     if (msg && msg.type === 'CUSTOM' && WS_CORP_DECL.has(msg.name) && !wsCorpDeclAuthz(conn, msg)) return;
     // §13.30 room lifecycle + room 메시지 (board/사용자 측 — human soft-yield 경로)

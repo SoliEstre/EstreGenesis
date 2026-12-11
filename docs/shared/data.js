@@ -3,7 +3,7 @@
 
 window.EG_DATA = {
   meta: {
-    version: 'v2.6.193',
+    version: 'v2.6.194',
     shipCount: 91,
     cycleHours: 24,
     e2ePRs: 5,
@@ -265,16 +265,16 @@ window.EG_DATA = {
       },
       detail: {
         general: {
-          en: 'Lets a Claude Code session join the live workspace as a first-class participant — reading what is happening, sending messages, and waiting for responses. Comprises five MCP tools, the 3-tier acknowledgement model, and authentication via environment variables.',
-          ko: 'Claude Code 세션이 실시간 작업 공간에 정식 참여자로 합류할 수 있게 해줍니다 — 진행 상황을 읽고, 메시지를 보내고, 응답을 기다릴 수 있도록요. 5개의 MCP 도구, 3단계 확인 모델, 그리고 환경 변수 기반의 인증으로 구성됩니다.',
+          en: 'Lets a Claude Code session join the live workspace as a first-class participant — reading what is happening, sending messages, and waiting for responses. Comprises six MCP tools, the 3-tier acknowledgement model, and authentication via environment variables.',
+          ko: 'Claude Code 세션이 실시간 작업 공간에 정식 참여자로 합류할 수 있게 해줍니다 — 진행 상황을 읽고, 메시지를 보내고, 응답을 기다릴 수 있도록요. 6개의 MCP 도구, 3단계 확인 모델, 그리고 환경 변수 기반의 인증으로 구성됩니다.',
         },
         dev: {
-          en: 'Five MCP tools (board_state_get, board_history_tail, agent_list_get, a2a_emit, a2a_wait_ack), the full 3-tier acknowledgement model, and role-keyed environment-variable authentication. The MCP session lifecycle is mapped onto logical agent presence, so the host appears as a participant in the dashboard for as long as the session is alive.',
-          ko: '5개의 MCP 도구(board_state_get · board_history_tail · agent_list_get · a2a_emit · a2a_wait_ack), 전체 3-tier acknowledgement 모델, 그리고 역할 기반 환경 변수 인증으로 구성됩니다. MCP 세션의 lifecycle은 논리적 에이전트의 presence에 매핑되며, 이에 따라 host는 세션이 살아있는 동안 대시보드에 참여자로 표시됩니다.',
+          en: 'Six MCP tools (board_state_get, board_history_tail, board_history_query, agent_list_get, a2a_emit, a2a_wait_ack), the full 3-tier acknowledgement model, and role-keyed environment-variable authentication. The MCP session lifecycle is mapped onto logical agent presence, so the host appears as a participant in the dashboard for as long as the session is alive.',
+          ko: '6개의 MCP 도구(board_state_get · board_history_tail · board_history_query · agent_list_get · a2a_emit · a2a_wait_ack), 전체 3-tier acknowledgement 모델, 그리고 역할 기반 환경 변수 인증으로 구성됩니다. MCP 세션의 lifecycle은 논리적 에이전트의 presence에 매핑되며, 이에 따라 host는 세션이 살아있는 동안 대시보드에 참여자로 표시됩니다.',
         },
         expert: {
-          en: 'An integration specification comprising five MCP tools — board_state_get, board_history_tail, agent_list_get, a2a_emit, and a2a_wait_ack — the full 3-tier acknowledgement model, and role-keyed environment-variable authentication. The MCP session lifecycle is mapped onto logical presence within the AgentList, by which means the host AI session is admitted as a first-class agent within the system.',
-          ko: '5개의 MCP 도구 — board_state_get, board_history_tail, agent_list_get, a2a_emit, a2a_wait_ack — 와, 전체 3-tier acknowledgement 모델, 그리고 역할 기반 환경 변수 인증으로 구성되는 통합 사양이다. MCP 세션의 생명주기는 AgentList 상의 논리적 presence에 사상되며, 이로써 host AI 세션은 본 시스템 내에서 정식 에이전트로 admitted된다.',
+          en: 'An integration specification comprising six MCP tools — board_state_get, board_history_tail, board_history_query, agent_list_get, a2a_emit, and a2a_wait_ack — the full 3-tier acknowledgement model, and role-keyed environment-variable authentication. The MCP session lifecycle is mapped onto logical presence within the AgentList, by which means the host AI session is admitted as a first-class agent within the system.',
+          ko: '6개의 MCP 도구 — board_state_get, board_history_tail, board_history_query, agent_list_get, a2a_emit, a2a_wait_ack — 와, 전체 3-tier acknowledgement 모델, 그리고 역할 기반 환경 변수 인증으로 구성되는 통합 사양이다. MCP 세션의 생명주기는 AgentList 상의 논리적 presence에 사상되며, 이로써 host AI 세션은 본 시스템 내에서 정식 에이전트로 admitted된다.',
         },
       },
     },

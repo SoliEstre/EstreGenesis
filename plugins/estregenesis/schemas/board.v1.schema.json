@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "eg-board-declaration/v1",
+  "title": "EG board declaration (.agent/board.json) v1 — reader contract",
+  "description": "GENERATED FILE — never hand-edit; written only by the egstatus writer (plugins/estregenesis/scripts/egstatus.cjs; whole-file atomic overwrite, change-triggered, no periodic refresh). Machine-local: must be git-ignored. Contains no secrets (no key values, key file paths, tokens, passwords, operator accounts). File absent = no contract (consumer falls back). own:null + joins:[] = declared: no board (a normal state, distinct from file absence). Ports and exposure are declared intent, not liveness. This schema is the lenient READER contract: open string sets (x-known) so additive values never break old readers; the writer additionally enforces x-known as closed enums. Constellation.md §13.32.7.",
+  "type": "object",
+  "required": ["schema", "kind", "asOf", "writer", "own", "joins"],
+  "properties": {
+    "schema": { "type": "integer", "minimum": 1, "description": "Breaking-change counter. Additive changes (new keys, new x-known values) never bump it. Reader seeing a value above what it supports treats the whole file as unreadable (= no contract)." },
+    "kind": { "const": "eg-board-declaration" },
+    "notice": { "type": "string", "maxLength": 200, "description": "Human-facing 'derived file, do not edit' line. No machine meaning." },
+    "asOf": { "type": "string", "format": "date-time", "description": "UTC second at which the current content was produced (writer's clock). A rerun yielding identical content keeps the old file and its asOf. Display only; never a TTL." },
+    "writer": { "type": "string", "pattern": "^[a-z0-9._-]+@[0-9A-Za-z.+-]+$", "description": "tool@version. Provenance, not authority." },
+    "machineTag": { "type": "string", "pattern": "^[0-9a-f]{16}$", "description": "First 16 hex of sha256('eg-machine-tag/1:' + lowercase(os.hostname())) on the writing machine; the host name itself is never stored. A consumer computes the same value for its own machine and compares. Absent = unknown (reader must then treat every loopback/local fact as unverified)." },
+    "own": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/own" }], "description": "The board this project hosts itself (§13.32.2 direct-server operation). null = this project owns no board." },
+    "joins": { "type": "array", "maxItems": 16, "items": { "$ref": "#/$defs/join" }, "description": "Boards owned by someone else that this project's bridges join (§13.32.2 peer join). Not exclusive with own. [] = none." }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "origin": {
+      "type": "string",
+      "pattern": "^https?://[^\\s/?#@\\\\]+$",
+      "description": "scheme://host[:port] only — no userinfo, path, query, fragment (join URLs can carry keys in the query; the writer drops everything but scheme, host and port)."
+    },
+    "relPath": {
+      "type": "string",
+      "pattern": "^(?![/\\\\])(?![A-Za-z]:)(?!(.*/)?\\.\\.(/|$))[^\\\\\\u0000-\\u001f]+$",
+      "description": "Relative to the project root (parent of .agent/), forward slashes, no '..', not absolute."
+    },
+    "agentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^\\S+$" },
+    "own": {
+      "type": "object",
+      "required": ["declaredAt", "port", "url", "primaryAgentId"],
+      "properties": {
+        "declaredAt": { "type": "string", "format": "date-time", "description": "When this entry last changed (carried over while every other field of the entry stays the same)." },
+        "boardId": { "type": "string", "description": "backends.json top-level `board` (§13.23.2). Absent = no backends.json / unknown." },
+        "title": { "type": "string", "description": "Effective backends.json `boardTitle` (§13.24.3; spec default 'Constellation' when backends.json is absent or carries none). Absent = backends.json present but unreadable." },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "Declared port: the literal PORT assignment in the board folder's start script (§13.32.3 'record the chosen port in the deployment config'). Declared intent, not liveness. No default in this contract — the server's fallback port is not a declaration." },
+        "url": { "$ref": "#/$defs/origin", "description": "Origin that opens the dashboard FROM THE WRITING MACHINE (machineTag): http://localhost:<port>, or http://<bind>:<port> when bind names one specific non-loopback interface (the server then does not listen on loopback)." },
+        "exposed": { "type": "boolean", "description": "Same name/meaning as GET /api/access `exposed`, computed from the same inputs the server uses at spawn (WS_BIND assignment first, else access.json `expose`). Absent = unknown. Live /api/access wins." },
+        "bind": { "type": "string", "description": "Effective bind address from the same inputs (WS_BIND first, else 127.0.0.1 / 0.0.0.0 from access.json `expose`). Absent = unknown." },
+        "primaryAgentId": { "$ref": "#/$defs/agentId", "description": "WS_PRIMARY_AGENT assigned by the start script. Literal 'main-agent' = not assigned (the server's generic default). SetMain may change it at runtime; live AgentList wins." },
+        "statePath": { "$ref": "#/$defs/relPath", "description": "The board's state.json relative to project root (file name fixed by the reference server: state.json beside server.cjs). Absent = unknown or outside the root." }
+      },
+      "additionalProperties": true
+    },
+    "join": {
+      "type": "object",
+      "required": ["id", "declaredAt", "url", "role", "agentId"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,31}$", "description": "Local handle, unique in the file and stable across rewrites (a consumer may pass only the id around): JOIN_ID from the join declaration, else the declaring folder's name." },
+        "declaredAt": { "type": "string", "format": "date-time", "description": "When this entry last changed (carried over while every other field of the entry stays the same)." },
+        "url": { "$ref": "#/$defs/origin", "description": "Board origin normalized by the writer from the join declaration (collab.host, COLLAB_HOST / CONSTELLATION_WS_URL) by allowlist: scheme(ws->http, wss->https)+host+port only." },
+        "role": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "x-known": ["peer", "collab", "upstream", "local"],
+          "description": "EXPECTED wire role: WS_ROLE from the join declaration, else the kind of the key the seat presents (pk-/ck-/uk-/lk-). Not observed from the server; live AgentList wins. 'main' is never a join (main is host-local). 'local' only when the board runs on the same host (loopback url)."
+        },
+        "agentId": { "$ref": "#/$defs/agentId", "description": "WS_AGENT_ID this project uses on that board." },
+        "title": { "type": "string", "maxLength": 80, "description": "Display label given in the join declaration (JOIN_TITLE); never fetched, never inferred. Absent = none given." }
+      },
+      "additionalProperties": true
+    }
+  }
+}

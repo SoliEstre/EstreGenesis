@@ -21,7 +21,7 @@ Bundles EstreGenesis's `Constellation.md` live-board orchestration as a Claude C
 
 ## What this plugin gives you
 
-- **MCP server**: `constellation-mcp` (`mcp/server.cjs`) — exposes board read interface (`board_state_get`, `board_history_tail`, `agent_list_get`) + write interface (`a2a_emit`, `a2a_wait_ack`) per `Constellation.md §8`.
+- **MCP server**: `constellation-mcp` (`mcp/server.cjs`) — exposes board read interface (`board_state_get`, `board_history_tail`, `board_history_query` — any-time history by time/event/keyword, §13.16.2c, `agent_list_get`) + write interface (`a2a_emit`, `a2a_wait_ack`) per `Constellation.md §8`.
 - **Skills**:
   - `constellation-board` (model-invoked) — read board state via MCP
   - `constellation-a2a-emit` (model-invoked) — emit targeted A2A through MCP with §13.16.10 pre-send probe discipline

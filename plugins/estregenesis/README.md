@@ -9,7 +9,7 @@ Before this plugin, adopting the seed on a new project meant: open GitHub → pi
 /plugin install estregenesis@estregenesis-plugins
 ```
 
-## The five procedures
+## The procedures
 
 | Skill | Alias | Use it when |
 |---|---|---|
@@ -18,6 +18,7 @@ Before this plugin, adopting the seed on a new project meant: open GitHub → pi
 | `eg-upgrade` | `/egup` | **Already seeded.** Reads the seed's version marker, diffs it against the upstream changelog, presents an additive numbered delta menu, then refreshes the installed EG plugins. |
 | `eg-memsync` | `/egmem` | **Memory and docs have drifted apart.** Sweeps the agent's per-project memory against `AGENTS.md` / `.agent/rules.md` in both directions — fixes whichever side went stale, surfaces genuine contradictions instead of guessing, and promotes memory-only durable policy into the docs. |
 | `egrich` | — | **Full arm.** The seed plus all six optional modules, their plugins, hooks and MCP servers — wired and verified, with the cheap discipline-only subset named up front so "everything" stays a choice. |
+| `egstatus` | — | **Status for readers outside the session.** Regenerates the derived, machine-local `.agent/eg-status.json` (seed, edition, harness tier, pace, module toggles with their provenance, an input freshness ledger) and `.agent/board.json` (own board, joined boards, or «no board») by running `scripts/egstatus.cjs`. Contract: [Constellation.md §13.32.7](../../Constellation.md), schemas in [`schemas/`](schemas/). |
 
 Each skill routes to the right sibling if you pick the wrong one: a bootstrap on a seeded project becomes an upgrade, an upgrade on a bare project becomes a bootstrap. You do not have to know the taxonomy to start.
 
@@ -26,7 +27,7 @@ Each skill routes to the right sibling if you pick the wrong one: a bootstrap on
 - **It does not restate the seed.** The seed remains the single normative source for the actual procedure; these skills fetch it and run it. When the seed changes, the skills do not go stale — a copy would have.
 - **The aliases are pointers, not copies.** `/egboot`, `/egmig`, `/egup` and `/egmem` each read their canonical sibling and execute it — [Compendium](../../Compendium.md)'s pointer-not-paraphrase discipline applied to this plugin's own surface. Two names, one procedure, zero drift.
 - **It never reconstructs the seed from memory.** If the seed cannot be fetched (offline, no local clone), the skill stops and says so rather than producing a plausible-looking approximation of your project's charter.
-- **It ships no runtime.** No hooks, no MCP server, no npm dependencies. This plugin is procedure.
+- **It ships almost no runtime.** No hooks, no MCP server, no npm dependencies. The one script, `scripts/egstatus.cjs` (node built-ins only, with its `node --test` suite beside it), exists because the status files it writes must come out the same every time — a derived file assembled by a model's judgment would drift. Everything else in this plugin is procedure.
 
 ## Where things live
 

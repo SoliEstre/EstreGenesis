@@ -55,7 +55,7 @@ node scripts/verify-nway-version.cjs         # the codex-adapter axis gates drif
 
 <!-- BEGIN AUTO-INVENTORY (gen-codex-adapter.cjs --write) -->
 
-**Skills projected: 46** across 8 modules · **MCP servers: 4**
+**Skills projected: 47** across 8 modules · **MCP servers: 4**
 
 ### Agent Skills (→ `.agents/skills/<dir>/SKILL.md`)
 
@@ -87,6 +87,7 @@ node scripts/verify-nway-version.cjs         # the codex-adapter axis gates drif
 | estregenesis | `egmem` | egmem |
 | estregenesis | `egmig` | egmig |
 | estregenesis | `egrich` | egrich |
+| estregenesis | `egstatus` | egstatus |
 | estregenesis | `egup` | egup |
 | estregenesis | `feeda` | feeda |
 | estregenesis | `talka` | talka |

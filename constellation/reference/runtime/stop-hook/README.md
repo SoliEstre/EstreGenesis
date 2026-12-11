@@ -102,6 +102,30 @@ After applying the config:
 3. Confirm a watcher spawned (if `watcher-rearm.cjs` exists) or the "skip spawn; agent-side rearm is canonical" line otherwise.
 4. Confirm `assets/collab/.last-surfaced-cursor` advances to the current `wc -l inbox.log` count.
 
+## Reading the unread state from outside — `inbox-status.cjs`
+
+A reader outside the agent loop (an editor status daemon, a dashboard, another harness) should call `inbox-status.cjs`, not the probe. It is read-only (no stdin, no cursor writes, no spawns), reuses the probe's §13.16.9 classification block by loading it from `pre-send-probe.cjs` at run time, and separates *skipped* / *unknown* from *clean* in both a `status` field and the exit code.
+
+```sh
+node inbox-status.cjs --dir <bridge folder> --json                # discover channels by standard bridge file names
+node inbox-status.cjs --inbox <inbox> --cursor-file <cursor> --self-agent-id <id> --json
+INBOX_PATH=… CURSOR_FILE_PATH=… SELF_AGENT_ID=… node inbox-status.cjs --json   # the hook's own env form
+```
+
+| exit | status | meaning |
+|---|---|---|
+| 0 | `clean` | at least one channel counted, none has unread meaningful inbound |
+| 2 | `unread` | some channel has unread meaningful inbound (same meaning as the probe's exit 2) |
+| 3 | `unknown` | some channel could not be counted — no consumer cursor, unparseable cursor, missing or unopenable inbox, suspected rotation (cursor > line count), a line after the cursor too large to parse, classifier not loadable — or a `--dir` could not be read |
+| 4 | `skipped` | channels found, all skipped — ownerless under an active registry, owned by another `--session`, or that session unregistered |
+| 1 | `error` | usage error, or no channel declared / discovered |
+
+Precedence: unread > unknown > clean > skipped — one clean channel beside skipped ones is clean; 4 only when every channel was skipped. Unattached cursor files are listed but do not change the status.
+
+`classifier.blockSha256` hashes the CLASSIFY block span the copy-parity check compares; `classifier.classifierSha256` hashes everything the tool evaluates (that block plus the `ALLOWLIST` definition outside it), so pin the latter to notice any change in what counts as meaningful. `--classifier <path>` evaluates that file's text as code: point it only at a trusted probe copy (the evaluated code may load only `crypto`), and never forward it from remote input such as an MCP tool argument.
+
+Per channel it reports `inbox`, `cursorFile`, `cursor`, `total`, `unreadMeaningful[] {idx, name, from, source, at, why}` (no bodies), `owner {sessionId, role} | null`, `rotatedSuspect`, `agentId`, `selfAgentId`, `outbox`, `outboxCursor` (path, or `"memory"` for local-bridge), `outboxPending`, `undelivered`, and the bridge kind. Cursor unit and the reasoning behind each status: `Constellation.md` §13.16.6 («The cursor's unit — non-empty lines»). Tests: `node --test inbox-status.test.cjs`.
+
 ## Provenance
 
 Codified per `feedback_pre_send_inbound_check.md` cycle-end probe section + `Constellation.md §13.16.10` v2.5.2 cycle-end extension.
