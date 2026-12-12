@@ -83,8 +83,21 @@ function render(reg) {
     const letters = ['S', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'unranked'];
     const v = cr.verification;
     L.push('      <h3 id="community-rank" data-en="Community rank — what practitioners say" data-ko="커뮤니티 랭크 — 실사용자가 말하는 순위">Community rank — what practitioners say</h3>');
-    L.push(`      <p data-en="A relative rank (S, A–F, G) for agentic / development work, aggregated from X posts. It is a sentiment signal, not a capability measurement: it breaks ties, picks what to measure next, and flags where reputation and measurement disagree — it never routes a lane on its own. G sits below F for a flagship widely described as lagging the frontier; membership is evidence-gated, not by vendor." data-ko="에이전트·개발 작업에 대한 상대 순위(S, A–F, G)로, X 게시물을 모아 매겼어요. 능력 측정이 아니라 여론 신호예요 — 동률을 깨고, 다음에 잴 대상을 고르고, 평판과 실측이 어긋나는 자리를 표시해요. 이것만으로 레인을 배정하지는 않아요. G 는 F 아래 칸으로, 최전선에서 뒤처졌다고 널리 말해지는 플래그십 자리예요 — 제조사가 아니라 근거로 들어가요.">A relative rank (S, A–F, G) for agentic / development work, aggregated from X posts. It is a sentiment signal, not a capability measurement.</p>`);
-    L.push(`      <ul><li data-en="Swept ${esc(cr.asOf)} · next re-rank ${esc(cr.revisit.date)} · ${cr.ranks.length} subjects · sample re-check ${v.confirmed}/${v.sampled} confirmed" data-ko="조사 ${esc(cr.asOf)} · 다음 재랭크 ${esc(cr.revisit.date)} · 대상 ${cr.ranks.length}개 · 표본 재확인 ${v.sampled}건 중 ${v.confirmed}건 일치">Swept ${esc(cr.asOf)} · next re-rank ${esc(cr.revisit.date)} · ${cr.ranks.length} subjects · sample re-check ${v.confirmed}/${v.sampled} confirmed</li></ul>`);
+    L.push(`      <p data-en="A relative rank (S, A–F, G) for agentic / development work, aggregated from public practitioner posts. It is a sentiment signal, not a capability measurement: it breaks ties, picks what to measure next, and flags where reputation and measurement disagree — it never routes a lane on its own. G sits below F for a flagship widely described as lagging the frontier; membership is evidence-gated, not by vendor." data-ko="에이전트·개발 작업에 대한 상대 순위(S, A–F, G)로, 공개된 실사용자 게시물을 모아 매겼어요. 능력 측정이 아니라 여론 신호예요 — 동률을 깨고, 다음에 잴 대상을 고르고, 평판과 실측이 어긋나는 자리를 표시해요. 이것만으로 레인을 배정하지는 않아요. G 는 F 아래 칸으로, 최전선에서 뒤처졌다고 널리 말해지는 플래그십 자리예요 — 제조사가 아니라 근거로 들어가요.">A relative rank (S, A–F, G) for agentic / development work, aggregated from public practitioner posts. It is a sentiment signal, not a capability measurement.</p>`);
+    // The label says what the latest pass actually was: a full sweep and a single-source re-rank must not read alike,
+    // and a re-check of existence/author/date must not read as a re-check of stance (communityRank.lastPass).
+    const lp = cr.lastPass;
+    if (lp) {
+      if (lp.date !== cr.asOf) { console.error(`communityRank.lastPass.date ${lp.date} != communityRank.asOf ${cr.asOf} — a pass that moves asOf must rewrite lastPass`); process.exit(2); }
+      if (!['sweep', 're-rank'].includes(lp.kind)) { console.error(`communityRank.lastPass.kind ${JSON.stringify(lp.kind)} — expected sweep | re-rank`); process.exit(2); }
+      if (lp.recheck && !['identity', 'full'].includes(lp.recheck)) { console.error(`communityRank.lastPass.recheck ${JSON.stringify(lp.recheck)} — expected identity | full`); process.exit(2); }
+    }
+    const srcs = lp && Array.isArray(lp.sources) && lp.sources.length ? lp.sources.map(esc).join(', ') : '';
+    const passEn = lp && lp.kind === 're-rank' ? `Re-ranked ${esc(cr.asOf)}${srcs ? ` (${srcs} only)` : ''}` : `Swept ${esc(cr.asOf)}`;
+    const passKo = lp && lp.kind === 're-rank' ? `재랭크 ${esc(cr.asOf)}${srcs ? ` (${srcs} 만)` : ''}` : `조사 ${esc(cr.asOf)}`;
+    const reEn = lp && lp.recheck === 'identity' ? ' (existence, author and date — not stance labels)' : '';
+    const reKo = lp && lp.recheck === 'identity' ? ' (존재·작성자·날짜만, 입장 표시는 아님)' : '';
+    L.push(`      <ul><li data-en="${passEn} · next re-rank ${esc(cr.revisit.date)} · ${cr.ranks.length} subjects · sample re-check ${v.confirmed}/${v.sampled} confirmed${reEn}" data-ko="${passKo} · 다음 재랭크 ${esc(cr.revisit.date)} · 대상 ${cr.ranks.length}개 · 표본 재확인 ${v.sampled}건 중 ${v.confirmed}건 일치${reKo}">${passEn} · next re-rank ${esc(cr.revisit.date)} · ${cr.ranks.length} subjects · sample re-check ${v.confirmed}/${v.sampled} confirmed${reEn}</li></ul>`);
     L.push('      <div style="overflow-x:auto">');
     L.push('      <table class="data">');
     L.push('        <thead><tr><th data-en="Rank" data-ko="랭크">Rank</th><th data-en="Subjects" data-ko="대상">Subjects</th></tr></thead>');

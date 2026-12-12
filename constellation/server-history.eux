@@ -1,19 +1,19 @@
 @component server-history
-@intent Per-channel persistent history sub-module of the Constellation live-board `server` family (v1.1 split per phase_2 2026-06-04). Owns: (a) per-channel event ring (`wsHistByChan` Map<chanKey, events[]> capped at 200 — channel key = `agentId`), (b) streaming compression (`wsBuf` Map — TEXT_*/TOOL_* `_START` opens buffer, `_CONTENT`/`_ARGS` accumulate, `_END`/`_RESULT` compresses to 1 stored event with truncation: result/content cap 2000, text cap 8000), (c) history lifecycle state machine (active in-memory ↔ cold stub `{key, count, lastTs}` ↔ archived `archived/<key>.jsonl`), (d) boot reload via `wsLoadAll` (per-channel `.jsonl` parse + re-key by event content via `wsMsgChan` + normalize + time-sort + cap + drop orphan files) or `wsMigrate` (legacy `ws-history.json` → per-channel split + `.bak`), (e) DB P2 thin shim — `createHistoryStore` + store delegation + `historyStore.boot` (dormant by default, mode A jsonl; mode B/C operator opt-in delegates to `history-store.eux` SqliteStore + HistoryStoreMux). **Timestamp source-stamp invariant** — `wscore.event(...)` stamps `timestamp` at emit; record/push MUST NOT clobber on store or replay (dashboards reconstruct real wall-clock timeline). The grouped-by-channel storage layout is internal only; wire `History.value.events` is a flat per-event array (each event carries own `agentId`).
+@intent Per-channel persistent history sub-module of the Constellation live-board `server` family (v1.1 split per phase_2 2026-06-04). Owns: (a) per-channel event ring (`wsHistByChan` Map<chanKey, events[]> capped at `HIST_CAP` (default 1000) — channel key = `agentId`), (b) streaming compression (`wsBuf` Map — TEXT_*/TOOL_* `_START` opens buffer, `_CONTENT`/`_ARGS` accumulate, `_END`/`_RESULT` compresses to 1 stored event with truncation: result/content cap 2000, text cap 8000), (c) history lifecycle state machine (active in-memory ↔ cold stub `{key, count, lastTs}` ↔ archived `archived/<key>.jsonl`), (d) boot reload via `wsLoadAll` (per-channel `.jsonl` parse + re-key by event content via `wsMsgChan` + normalize + time-sort + cap + drop orphan files) or `wsMigrate` (legacy `ws-history.json` → per-channel split + `.bak`), (e) storage contract — the uncapped journal `ws-history/journal/<channel>/<YYYY-MM>.jsonl` (Constellation.md §13.16.2c) is the only canonical record and the ring is a recent window; an optional SQLite index is derived from the journal per `history-store.eux` (off by default; never written in the event path). **Timestamp source-stamp invariant** — `wscore.event(...)` stamps `timestamp` at emit; record/push MUST NOT clobber on store or replay (dashboards reconstruct real wall-clock timeline). The grouped-by-channel storage layout is internal only; wire `History.value.events` is a flat per-event array (each event carries own `agentId`).
 @expansion temperature=0.2 model=agent/claude template=estreux/v0.1
 @targets vanilla
 @profile backend-service
-@source constellation/reference/runtime/server.cjs(L368-381 · L386 DB P2 thin shim — createHistoryStore + store delegation + historyStore.boot) · constellation/reference/runtime/server.cjs(history record + wsLoadAll + wsMigrate + wsBuf compression) · WS-PROTOCOL §13 channel persistence + Constellation.md DB-P2-Guide.md (mode A/B/C chain)
+@source constellation/reference/runtime/server.cjs(wsJournalAppend · wsJournalSeed · wsJournalPrune · wsJournalDelete — the canonical journal beside the ring) · constellation/reference/runtime/server.cjs(history record + wsLoadAll + wsMigrate + wsBuf compression) · WS-PROTOCOL §13 channel persistence + Constellation.md §13.16.2c + DB-P2-Guide.md v0.2 (journal canonical, derived index)
 @state
-  HIST_CAP        : number = 200                # per-channel ring cap
+  HIST_CAP        : number = 1000               # per-channel ring cap (env HIST_CAP; equals history-store.cjs — verify-history-policy-parity)
   wsHistByChan    : Map<chanKey, events[]>      # per-channel ring; channel = agentId
   wsBuf           : Map<chanKey, {msg, tool}>   # streaming delta/fragment accumulators (compress to 1 stored event)
-  historyStore    : HistoryStore|null            # DB P2 shim — dormant by default (mode A jsonl); operator opt-in → SqliteStore via -history-store
+  journal         : ws-history/journal/<channel>/<YYYY-MM>.jsonl  # canonical record (§13.16.2c); WS_HISTORY_JOURNAL=0 disables
 @deps
   fs              : per-channel .jsonl IO (debounced 1s per-channel write) + archived/ moves
   -relay          : relay path calls record() on every relayed/broadcast message; boardInbound delegates CloseChannel/RequestChannelHistory/ArchiveChannel here
   -core           : invokes wsLoadAll at upgrade-time History frame (only if non-empty); calls wsMigrate on boot if legacy ws-history.json detected
-  history-store   : constellation/history-store.eux (DB P2 abstraction — mode A jsonl floor + mode B/C SqliteStore opt-in chain via HistoryStoreMux)
+  history-store   : constellation/history-store.eux (storage contract — journal canonical + optional derived, delete-and-rebuild SQLite index)
 @ports
   cmd  record(msg)                              : skip non-storable names; compress streaming; ring cap; debounce write
   cmd  wsLoadAll()                              : boot → per-channel .jsonl parse + re-key by content + normalize + time-sort + cap
@@ -24,7 +24,7 @@
   out  ChannelHistory(chanKey, events[])         # reply to RequestChannelHistory
   out  HistoryFrameForUpgrade(events, cold, archived)   # 3rd frame of -core upgrade sequence (when non-empty)
 @behavior
-  record           : skip [HELLO, SERVER_HELLO, AgentList, Heartbeat, PersistentAdapterSmoke, Typing]; channel=agentId (channelId is source-badge only); compress streaming (TEXT/TOOL _START→buffer, _CONTENT/_ARGS→accumulate, _END/_RESULT→store 1 event); truncate large result/content(2000)/text(8000) on store (full at relay-time); ring cap 200/channel; debounce 1s per-channel .jsonl write
+  record           : skip [HELLO, SERVER_HELLO, AgentList, Heartbeat, PersistentAdapterSmoke, Typing]; channel=agentId (channelId is source-badge only); compress streaming (TEXT/TOOL _START→buffer, _CONTENT/_ARGS→accumulate, _END/_RESULT→store 1 event); truncate large result/content(2000)/text(8000) on store (full at relay-time); ring cap HIST_CAP (default 1000)/channel; debounce 1s per-channel .jsonl write
   storage_event_shape:
     rule: each stored event is the full envelope — type, name, value, agentId, targetAgentId, contextId, timestamp, source, channelId, threadId — whatever it carried on the wire
     timestamp_invariant: timestamp is source-stamped at emit (wscore.event(...)); record/push MUST NOT clobber `timestamp` or `at` on store or replay (replay must restore original wall-clock so dashboards reconstruct real timeline, not reload moment)
@@ -35,10 +35,10 @@
     archived: ✕ close → moved to archived/, excluded from active scan/cap; on RequestChannelHistory the archived file is loaded back to active and deleted from archived/
     transitions: active ↔ cold (presence change) · active → archived (explicit close) · archived → active (RequestChannelHistory)
   boot             : ws-history/ exists → wsLoadAll; else wsMigrate (legacy ws-history.json → per-channel compressed split + .bak)
-  db_p2_shim:
-    default_mode: A (jsonl floor) — historyStore = createHistoryStore({mode:'jsonl'}); SqliteStore + HistoryStoreMux dormant
-    operator_opt_in: state.json.modes.historyBackend flip → 'dual' (mode B with backfill) or 'sqlite' (mode C terminal); see -history-store + DB-P2-Guide.md
-    rollback_floor: JSONL stays canonical for reads in mode B; regenerable byte-identically from SQLite via exportJsonl() in mode C
+  history_index:
+    canonical: the journal is the only record; ring files and archived/ are windows over it
+    index: optional, derived, delete-and-rebuild SQLite index that tails the journal — off by default; feature-probe failure ⇒ index off and queries scan (never refuse to start); see -history-store + DB-P2-Guide.md
+    deletion: CloseChannel / DeleteChannelHistory remove ring + archived + journal folder (wsCloseChannelHist + wsJournalDelete); the month purge (WS_HISTORY_JOURNAL_MONTHS, wsJournalPrune) removes journal month files only; each also purges the matching index rows when an index is deployed
 @machine history_lifecycle
   # reducer: (channelState, event) → channelState
   initial: active
@@ -57,7 +57,7 @@
 @invariants
   # P3 AST 계약스키마 — phase_3 2nd cut per eux-format v1.2 §2.6 (EstreUX edd2fb7 — 4 sub-section state/temporal/transaction/causality + 17 vocabulary keyword).
   state:
-    - wsHistByChan: 채널별 events 는 HIST_CAP=200 으로 bounded (ring cap per channel)
+    - wsHistByChan: 채널별 events 는 HIST_CAP(기본 1000) 으로 bounded (ring cap per channel)
     - 각 stored event 의 channelId 는 wsMsgChan(ev) content-derived key (member-of unique-channel; filename != authoritative)
     - history_lifecycle state: active/cold/archived 중 정확히 하나 member-of (mutually exclusive)
     - stored events: timestamp ASC ordered + id monotonic 증가 (boot reload preserves order)

@@ -1,22 +1,29 @@
 // constellation/reference/runtime/history-store.cjs
 //
-// EG minimal reference impl for P4 dogfood (v2.5.49 — Mode A JsonlStore only).
-// Full reference impl (Mode B SqliteStore + HistoryStoreMux dual-write + backfillFromJsonl
-// + reconcile + auto-revert + WAL recovery) deferred to a separate cycle (Option A
-// spec-derived ~580 lines OR Option B main upstream a28150e copy — see push 368).
+// EG reference impl of the ring store (JsonlStore) — the P4 dogfood target since v2.5.49.
 //
-// Scope of this minimal impl:
+// Storage model (history-store.eux, journal-canonical revision): the server's journal
+// ws-history/journal/<channel>/<YYYY-MM>.jsonl (Constellation.md §13.16.2c, written by
+// server.cjs) is the ONLY canonical record. The ring this module keeps is a recent window,
+// not a record. An optional SQLite index is derived from the journal (tail + rebuild) and is
+// not implemented here — there is no Mode B/C and no dual-write to defer: the former
+// three-mode chain (dual-write · reconcile · auto-revert · database-primary) was removed
+// from the contract. See constellation/reference/docs/DB-P2-Guide.md v0.2.
+//
+// Scope of this module:
 //   - JsonlStore: dir + per-channel ring (HIST_CAP, 기본 1000 · env 로 조절) + append + query + count
 //                 + exportJsonl + closeChannel + deleteChannel + deleteAll + boot
-//   - HistoryStoreMux: wraps JsonlStore in mode A; mode B/C requests fall back to A
-//                      with onBlocker advisory (full impl deferred)
-//   - createHistoryStore: factory returning a HistoryStoreMux
+//   - HistoryStoreMux: thin handle over JsonlStore (the name is historical; it multiplexes nothing).
+//                      A legacy opts.mode other than 'jsonl' still gets the advisory callback below —
+//                      compatibility only; the advisory text predates the revision and is unchanged.
+//   - createHistoryStore: factory returning that handle
 //   - msgChan: event → channel key (content-derived, filename-layout-independent)
 //
-// Spec: constellation/history-store.eux (Mode A floor + JsonlStore L39-215 +
-// HistoryStoreMux L475-567 + createHistoryStore L572-577).
-// Invariants under test (P4 dogfood): @metamorphic round_trip/idempotency/determinism
-// per history-store.eux phase_3 1st cut (v2.5.47 a3a13c1).
+// Spec: constellation/history-store.eux (@ports ring-store surface + @source JsonlStore /
+// HistoryStoreMux / createHistoryStore). The journal writer lives in server.cjs; the query
+// engine and the final scope/redaction judgment live in history-query.cjs.
+// Invariants under test (P4 dogfood, anchor constellation/history-store.p4.mjs):
+// @metamorphic round_trip/idempotency/determinism over the ring-store projection.
 //
 // Apache-2.0 (EstreGenesis).
 
@@ -53,7 +60,7 @@ function msgChan(ev) {
   return ev.agentId || ev.threadId || '_unknown';
 }
 
-// JSONL store — Mode A floor + Mode B rollback floor.
+// JSONL ring store — recent window (the journal written by server.cjs is the canonical record).
 class JsonlStore {
   constructor(dir) {
     this.dir = dir;
@@ -157,10 +164,10 @@ class JsonlStore {
   }
 }
 
-// HistoryStoreMux — Mode A delegate + Mode B/C dormant in minimal impl.
+// HistoryStoreMux — thin handle over JsonlStore (historical name; there are no modes).
 class HistoryStoreMux {
   constructor(opts) {
-    this.currentMode = 'jsonl'; // Minimal supports A only; B/C deferred.
+    this.currentMode = 'jsonl'; // fixed — kept for shape compatibility; there is no other mode.
     this.jsonlStore = new JsonlStore(opts.dir);
     this.onBlocker = opts.onBlocker || (() => {});
   }
@@ -172,11 +179,11 @@ class HistoryStoreMux {
   closeChannel(key) { this.jsonlStore.closeChannel(key); }
   deleteChannel(key) { this.jsonlStore.deleteChannel(key); }
   deleteAll() { this.jsonlStore.deleteAll(); }
-  close() { /* no-op in minimal — full impl flushes + sqlite WAL checkpoint */ }
+  close() { /* no-op — appends are written synchronously; nothing to flush */ }
 }
 
-// Factory — Mode A only in minimal. Operator opt-in to Mode B/C surfaces an advisory
-// BlockerManifest (full impl in a separate cycle).
+// Factory — a legacy opts.mode other than 'jsonl' surfaces an advisory callback
+// (compatibility only; its text predates the journal-canonical revision).
 function createHistoryStore(opts) {
   opts = opts || {};
   if (opts.mode && opts.mode !== 'jsonl') {

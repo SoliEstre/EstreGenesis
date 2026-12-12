@@ -27,7 +27,7 @@
 - User feature **#406** (main hub, 2026-05-31) — Liveboard UI 5 items, of which 3 require upstream key management protocol
 - main delegate **seq 77** (`m-mpt4dja7-76`) introduced the 5-item UI set
 - main delegate **seq 83** (`m-mpt4xm75-82`) confirmed split: **main implements UI 1+2 first**; **UI 3 / 4 / 5 wait for this protocol draft**
-- DB persistence path: **seq 79** (`m-mpt4mzo9-78`) — HistoryStore + node:sqlite RRP. Until that lands, key state lives in file-based `key.json` (atomic write + fsync).
+- DB persistence path: **seq 79** (`m-mpt4mzo9-78`) — HistoryStore + node:sqlite RRP, which once planned to carry keys into a database. That plan no longer applies (the history contract keeps a journal plus a derived index for board history only — `constellation/history-store.eux`); key state lives in file-based `key.json` (atomic write + fsync), and that file is the store.
 - Lineage of existing key emit: `server.cjs:214/215` (`RegisterUpstreamKey` → `UpstreamKeyIssued`, `RegisterCollabKey` → `CollabKeyIssued`). This draft **supersedes** the upstream half of that pair while keeping the collab half untouched. Per main upstream seq 113 reconciliation (msgId `m-mptiputv-112`), the legacy `RegisterUpstreamKey` handler is **retained as a transitional backward-compat alias** (not removed) — see §3.1 Retirement schedule.
 
 ---
@@ -38,12 +38,12 @@
 - 5 message types covering upstream-key issue / list / revoke / label across the main hub WS surface
 - State machine (`@machine`) for a single key's lifecycle
 - Permission model — which role may invoke which message
-- Persistence shape (`key.json`) for the pre-DB interim
+- Persistence shape (`key.json`)
 - Envelope conventions inherited from `wscore.event('CUSTOM', { name, value })` and §13.13 ack tier
 
 ### Out of scope (followups)
 - **Collab key surface** — `RegisterCollabKey` / `CollabKeyIssued` remain as-is (separate role; see `server.cjs:215`). Future RFC may unify under a single `Key*` namespace once DB lands.
-- **HistoryStore-backed key store** — covered by seq 79 P2 (SqliteStore). This draft assumes file-based `key.json` and explicitly hands off persistence shape to the migration.
+- **HistoryStore-backed key store** — not planned. The seq 79 migration that would have carried keys into a database is no longer part of the history contract: the optional SQLite index (`constellation/history-store.eux`) is derived from the board-history journal only and never holds keys. This draft's file-based `key.json` is the persistence shape.
 - **Token-based (no-key) auth** — `LIVE_BOARD_WS_TOKEN` env path is unchanged; key auth is the additive surface.
 - **Multi-tenant / org boundaries** — single-server, single-main assumption (matches `WS_PRIMARY_AGENT`).
 
@@ -95,7 +95,7 @@ Issue a new upstream key. **Supersede target** of `RegisterUpstreamKey`. `KeyIss
 | **Label-generation policy** | Free-form, no validation beyond non-empty; collisions tolerated (multiple keys could share a label) | Validated (`>0` and `≤64` chars, no control chars); uniqueness **not** enforced at server but UI 5 surfaces collisions; supports `KeyLabel` rename with `AgentNameChanged` broadcast side effect |
 | **Visibility scope** | Emitted into the generic board stream (`UpstreamKeyIssued` event, mixed with collab key events on the same channel) | Scoped to the **main hub only** as a direct response (`KeyIssued`); no board broadcast — keys are not part of the public board surface. `KeyList` is the canonical enumeration RPC, also main-only |
 | **State machine** | Implicit — key exists or it doesn't; no `REVOKED_PENDING` transient | Explicit five-state `@machine` (§4); `REVOKED_PENDING` allows graceful session-end |
-| **Persistence** | Ephemeral / in-memory under the prior path | `key.json` atomic-write + fsync; migration path to `keys` SQL table (seq 79) |
+| **Persistence** | Ephemeral / in-memory under the prior path | `key.json` atomic-write + fsync (the store; no database migration planned — §6) |
 | **Permission gate** | Implicit (any caller on the server-internal path) | Explicit `isMain(conn)` check; non-main senders receive `PERMISSION_DENIED` |
 
 **Migration discipline**: `RegisterCollabKey` is left **untouched** (see §1 out-of-scope; collab key surface is a separate role). A future RFC may unify under a single `Key*` namespace once DB lands.
@@ -582,9 +582,9 @@ Non-main senders (`local` / `collab` / `upstream` / `peer`) attempting any mutat
 
 ---
 
-## 6. Persistence — `key.json` (interim, pre-seq-79 DB)
+## 6. Persistence — `key.json`
 
-Until HistoryStore + SqliteStore (seq 79) lands, key state lives in a single JSON file alongside `state.json`:
+Key state lives in a single JSON file alongside `state.json` (no database migration for keys is planned):
 
 **Path**: `<dataDir>/key.json` (sibling of `state.json` — same directory the server writes board snapshots to).
 
@@ -632,24 +632,8 @@ The reference server runs these once at boot, in this order; each is idempotent 
 
 Write failures of the legacy registry are reported as `error` on `KeyRevoked` and `KeyPurged`, the same contract as `key.json` failures.
 
-### Migration path (seq 79 handoff)
-When seq 79 P1 (HistoryStore + JsonlStore) lands, a `KeyStore` abstraction parallel to HistoryStore will be introduced. The `key.json` shape above maps cleanly to a `keys` table:
-
-```sql
-CREATE TABLE keys (
-  key         TEXT PRIMARY KEY,
-  label       TEXT NOT NULL,
-  state       TEXT NOT NULL,       -- ISSUED|ACTIVE|REVOKED_PENDING|REVOKED|DELETED
-  issued_at   INTEGER NOT NULL,
-  ttl         INTEGER NOT NULL,
-  last_agent  TEXT,
-  last_seen_at INTEGER,
-  revoked_at  INTEGER,
-  deleted_at  INTEGER
-);
-```
-
-The 3-mode dual-write (A→B→C) from seq 79 RRP applies symmetrically: file-only → file+sqlite dual-write → sqlite-primary, with JSON kept as the rollback floor.
+### Migration path (seq 79 handoff) — retired
+The seq 79 plan to move keys into a database table was withdrawn together with the history store's mode chain (`constellation/history-store.eux`). `key.json` is the key store; there is no `KeyStore` database abstraction and no key table. (This section's heading read "interim, pre-seq-79 DB" until that plan was withdrawn.)
 
 ---
 
@@ -742,7 +726,7 @@ The 3-mode dual-write (A→B→C) from seq 79 RRP applies symmetrically: file-on
 - **§13.11 HELLO handshake** — `agentId`/`role`/`upstreamKey` query-string path that `KeyIssue` produces. `joinUrl` in the `KeyIssued` response is exactly the §13.11 connect URL.
 - **§13.13 A2A ack tier** — `Ack{delivered}` auto-fires on `Key*` relay; `AckProcessed` is optional and treated as advisory.
 - **§13.16 turn-end rearm** — orthogonal (watcher liveness, not key auth). Mentioned only so reviewers see the discipline footprint.
-- **seq 79 HistoryStore RRP** — `key.json` shape designed to migrate cleanly into a `keys` SQL table once `SqliteStore` lands. JSON remains rollback floor.
+- **seq 79 HistoryStore RRP** — `key.json` was shaped to migrate into a `keys` SQL table under that RRP's database-primary plan. That plan is no longer part of the history contract (`constellation/history-store.eux`: journal canonical, derived index for board history only), so `key.json` is the store, not a floor.
 - **`server.cjs:214/215`** — existing `RegisterUpstreamKey` / `RegisterCollabKey` lines; this draft **supersedes** the upstream half (`RegisterUpstreamKey` → `KeyIssue`) and **leaves collab untouched**. Per main upstream seq 113 (msgId `m-mptiputv-112`) reconciliation, the legacy `RegisterUpstreamKey` handler is **RETAINED for a transitional backward-compat period** — deprecated since v0.2, emits a server `WARN` log on each use, scheduled for removal when EG-side migration is verified zero-traffic on the legacy path (no fixed version cut). See §3.1 canonical-vs-transitional-alias table for the concrete behavioral deltas between the two dispatchable handlers (default TTL, label-generation policy, visibility scope, state machine, persistence, permission gate) and the "Retirement schedule" sub-section for the removal gate. New code MUST target `KeyIssue`; existing legacy callers SHOULD migrate per the §3.1 migration guide.
 - **`server-NOTES.md` §3** — envelope CUSTOM-wrap table will gain 5 new rows (`KeyIssued` / `KeyListResult` / `KeyRevoked` / `KeyLabeled` / `AgentNameChanged`) when this draft is implemented.
 

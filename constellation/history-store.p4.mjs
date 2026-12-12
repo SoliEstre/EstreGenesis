@@ -11,11 +11,11 @@
 //   - prints one verdict line per property (PASS / FAIL / SKIP)
 //   - throws on any FAIL or unmapped property (runner catches -> exit 1)
 //
-// Implementation under test: ./reference/runtime/history-store.cjs — the minimal
-// Mode-A (JsonlStore) reference impl written for this dogfood. Two properties in the
-// .eux are declared over Mode-B (SQLite dual-write) surfaces that the minimal impl
-// defers; those run here as **declared Mode-A projections** of the same relation
-// (see the `note` field on each mapping). One property (archive round-trip) has no
+// Implementation under test: ./reference/runtime/history-store.cjs — the ring-store
+// (JsonlStore) reference impl written for this dogfood. Some .eux clauses still carry
+// anchor tokens from the retired mode-B (SQLite dual-write) wording; that leg is no
+// longer part of the contract, and those clauses run here as **ring-store projections**
+// of the same relation (see the `note` field on each mapping). One property (archive round-trip) has no
 // Mode-A surface at all and is reported as an explicit SKIP — a disclosed coverage
 // gap, not a silent pass.
 //
@@ -116,7 +116,7 @@ function buildMappings(fc) {
     {
       key: 'round_trip/export-reimport-cycle',
       match: p => p.kind === 'round_trip' && /backfillFromJsonl/.test(p.desc),
-      note: 'Mode-A projection: exportJsonl -> fresh dir -> boot (content re-key) -> exportJsonl byte-identical. The Mode-B backfill leg runs when the full dual-write impl lands.',
+      note: 'Mode-A projection: exportJsonl -> fresh dir -> boot (content re-key) -> exportJsonl byte-identical. The mode-B backfill leg is retired (journal-canonical revision); projection only.',
       prop: fc.property(evsGen, evs => withTmp(d1 => withTmp(d2 => {
         const s1 = createHistoryStore({ dir: d1 });
         evs.forEach(e => s1.append(e));
@@ -150,7 +150,7 @@ function buildMappings(fc) {
     {
       key: 'idempotency/backfill-once-vs-n',
       match: p => p.kind === 'idempotency' && /backfillFromJsonl/.test(p.desc),
-      note: 'Mode-A projection: boot() (the Mode-A re-ingest path) once vs N times over the same disk state -> identical endstate. Backs the .eux temporal invariant "boot reload is idempotent"; INSERT OR IGNORE leg lands with Mode B.',
+      note: 'Mode-A projection: boot() (the Mode-A re-ingest path) once vs N times over the same disk state -> identical endstate. Backs the .eux temporal invariant "boot reload is idempotent"; the INSERT OR IGNORE leg is retired with mode B; projection only.',
       prop: fc.property(evsGen, fc.integer({ min: 1, max: 4 }), (evs, n) => withTmp(dir => {
         const s = createHistoryStore({ dir });
         evs.forEach(e => s.append(e));
@@ -179,7 +179,7 @@ function buildMappings(fc) {
     {
       key: 'determinism/same-input-same-endstate',
       match: p => p.kind === 'determinism' && /sqliteStore/.test(p.desc),
-      note: 'Mode-A projection: the same event sequence appended into two fresh stores yields identical export and count (driver fixed per-process; the dual-write leg lands with Mode B).',
+      note: 'Mode-A projection: the same event sequence appended into two fresh stores yields identical export and count (driver fixed per-process; the dual-write leg is retired with mode B; projection only).',
       prop: fc.property(evsGen, evs => withTmp(d1 => withTmp(d2 => {
         const a = createHistoryStore({ dir: d1 });
         const b = createHistoryStore({ dir: d2 });

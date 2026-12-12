@@ -8,8 +8,8 @@
   -core: constellation/server-core.eux          # HTTP + SSE + WS upgrade + connection_role machine + envelope_convention + boot bind policy (loopback default + startup warnings)
   -relay: constellation/server-relay.eux        # A2A relay + reply-window + telemetry + sourceStamp/targetFallback + handoff + §13.19.10 opt-in deadlock detector
   -keys: constellation/server-keys.eux          # KEY-MGMT registry + lifecycle + C7 @hazards credential discipline
-  -history: constellation/server-history.eux    # per-channel ring + streaming compression + lifecycle + DB P2 shim
-  history-store: constellation/history-store.eux  # DB P2 mode A/B/C abstraction (dormant by default; -history delegates on operator opt-in)
+  -history: constellation/server-history.eux    # per-channel ring + streaming compression + lifecycle + journal (canonical record)
+  history-store: constellation/history-store.eux  # storage contract — journal canonical + optional derived SQLite index (off by default)
 @runtime
   engine: deps-0 raw HTTP + WS (no framework)
   concurrency: single-process event-loop (Node http server + ws-core handleUpgrade)
