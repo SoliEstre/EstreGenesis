@@ -70,6 +70,18 @@ If the network is unavailable and the user has a local clone, read the file from
 
 Read `.agent/seed_prompt.md` and execute it in **mode B (Bootstrap)**. The seed owns the actual procedure (phases, file layout, question cadence, principles) — follow it, do not paraphrase it here. Honor its human-decision cadence: options numbered, 2-3 questions per turn, no scaffolding before the phase decision.
 
+**Layout A/B/C** (where the agent-docs repo sits relative to the source repo) is decided in the seed's Phase 2.5, by the decision order written there — this skill does not restate it. Three things to carry from here:
+
+- **Measure the sibling-folder inertia step** instead of eyeballing it. Resolve the script against this skill's base directory and always pass the folder being bootstrapped, so the working directory does not matter:
+  ```
+  node <this skill's base directory>/../../scripts/layout-scan.cjs --target <folder being bootstrapped> --brief --text [--drop B] [--drop C] [--exclude <name>]
+  ```
+  Read-only, structure markers only. `--brief` reports counts and verdicts without naming the sibling folders or the repos inside them. `--drop` passes the layouts the seed's filters already removed (B in a workspace-limited harness, C for a public source), so inertia that points at one of them reads as no inertia. `--exclude` leaves out a folder that is someone else's. The scanner counts `.agent/` or `AGENTS.md` as agent docs (a lone `CLAUDE.md` does not count) and recognises A or B only by the sidecar marker `<scope-root>/source-map.md`. A C sibling that may be a sidecar from before the marker (agent docs and an ignored nested git root, no marker) counts as unclear for inertia, so it never makes C inertia; `--brief` shows how many there are («possibly pre-marker sidecars: N»). If the session runs in a folder meant to become a B sidecar inside a plain project folder, the other projects sit one level higher — scan with `--target <that project folder>`. If it warns that the parent is the home folder, do not lean on its inertia. A layout already recorded in `AGENTS.md` or `<scope-root>/README.md` is the seed's rule 1: when a scan disagrees with it, the record decides, but state both and ask before any folder is moved or wrapped.
+- **Where things go.** Under A or B the seed, `.agent/` and the sidecar marker `<scope-root>/source-map.md` belong in the sidecar folder, not in the source repo — if that is not where step 2 wrote the seed, move it before scaffolding. A sidecar without `source-map.md` reads as Layout C to every later scan.
+- **Cases the seed never settles silently**: bootstrapping inside an existing source repo that has history but no agent docs (A or B would move or wrap that very folder), and a source that already lives at another local path. Ask the layout question there — if the filters left only Layout A, ask to confirm it, naming the folder that would be wrapped or moved. A silent Layout A asks nothing, not even where the source is, so before first creating or cloning the source under it, check whether the user already has it in another folder; if so, this is the second case.
+
+Converting an existing in-source project later is `/egsidecar`.
+
 ## 4. Split the module layer: what mounts by default, what waits to be asked
 
 The seed bootstraps the standard itself (`AGENTS.md` SSoT + bridges + `.agent/`). Everything else divides on one rule:
@@ -147,4 +159,4 @@ Handoff survival (4a) depends on the compact-handoff card being current when a c
 
 ## 5. Report
 
-Five lines: seed tier + language installed · what the seed created · **what mounted by default** (skills + conduct, in one clause, plus the idle-rewake outcome from 4c: wired / already wired / declined / not offered and why) · what is available but off, and how to turn it on · **the harness tier this lands on** — normally `lean`, stated not asked, with the one condition that would raise it if the project turns out to have it. If you are an autonomous agent following §0.0, end there and wait — do not propose a first project.
+Five lines: seed tier + language installed, and the layout (A/B/C) with its one-line basis · what the seed created · **what mounted by default** (skills + conduct, in one clause, plus the idle-rewake outcome from 4c: wired / already wired / declined / not offered and why) · what is available but off, and how to turn it on · **the harness tier this lands on** — normally `lean`, stated not asked, with the one condition that would raise it if the project turns out to have it. If you are an autonomous agent following §0.0, end there and wait — do not propose a first project.

@@ -1,6 +1,6 @@
 # EstreGenesis — AI Native Project Master Seed Prompt (English)
 
-<!-- seed-tier: Master; language: English; version: v2.7.0; date: 2026-08-02; counterpart: AI_Native_프로젝트_마스터_시드_프롬프트.md; changelog: upstream EstreGenesis repository CHANGELOG.md, not target project README.md; v2.5.0 = pruning+registry cut — §13.x operating disciplines pointerized from inline to the Constellation.md SSoT (seed keeps invariant vocabulary + one-line gists) + provenance/verbatim redaction + § EG Module Registry (one-table of 5 modules) added; v2.5.1 = registry to six — Compendium row added (Migration-B dogfood follow-up); v2.6.0 = registry 7 modules — Corporate row added (new durable-role agent organization module); v2.6.1 = Mode R (Reception) added — the contract for being handed the standard with no request attached (reception is installation not production; default-mount pure discipline, require an explicit request for anything that runs a process, binds a port, spends money or claims authority; conduct binds before infrastructure; bootstrap precedes the first deliverable); v2.7.0 = harness tier — new "how much is on when nobody asked" axis (seed/lean/active/resident; default lean; derived at Phase 0 rather than asked; rises on need not size; an agent may only lower it, raising is the operator's call; the autonomy and loss gates are tier-independent) + delta list backfilled with v2.6.0 and v2.6.1 -->
+<!-- seed-tier: Master; language: English; version: v2.8.0; date: 2026-12-12; counterpart: AI_Native_프로젝트_마스터_시드_프롬프트.md; changelog: upstream EstreGenesis repository CHANGELOG.md, not target project README.md; v2.5.0 = pruning+registry cut — §13.x operating disciplines pointerized from inline to the Constellation.md SSoT (seed keeps invariant vocabulary + one-line gists) + provenance/verbatim redaction + § EG Module Registry (one-table of 5 modules) added; v2.5.1 = registry to six — Compendium row added (Migration-B dogfood follow-up); v2.6.0 = registry 7 modules — Corporate row added (new durable-role agent organization module); v2.6.1 = Mode R (Reception) added — the contract for being handed the standard with no request attached (reception is installation not production; default-mount pure discipline, require an explicit request for anything that runs a process, binds a port, spends money or claims authority; conduct binds before infrastructure; bootstrap precedes the first deliverable); v2.7.0 = harness tier — new "how much is on when nobody asked" axis (seed/lean/active/resident; default lean; derived at Phase 0 rather than asked; rises on need not size; an agent may only lower it, raising is a human decision; the autonomy and loss gates are tier-independent) + delta list backfilled with v2.6.0 and v2.6.1; v2.8.0 = layout axis — Phase 2.5 splits the layout (Layout A sidecar-root recommended / B sibling / C in-source not recommended) from the scope (multi-project · upstream split); ordered layout decision policy (harness and public-source filters first, must-ask cases, at most one layout question that also covers where the source lives) with a one-line basis announcement, the sidecar marker source-map.md, a bounded sibling-folder inertia scan, the Layout A worktree cost, and later C → A/B conversion via /egsidecar -->
 
 > **How to use**: When starting a new project, copy this entire file and paste it as the first message to any AI coding agent (Claude Code · Cursor · Copilot · Antigravity · Windsurf · Cline · Aider · Continue · Codex CLI · Amazon Q · Gemini CLI, etc.). The agent that reads this prompt will start an **interactive bootstrap session** that guides your project setup step by step.
 >
@@ -26,7 +26,7 @@ If this standard arrived with no request attached, what to do next is already de
 
 **Reception is installation, not production.** Install the charter, mount the discipline defaults, name what is available but off, and **stop**. Building a demonstration is the failure mode here — it produces an artifact nobody asked for while the charter that would govern how that work is recorded is still absent. The board is not part of reception. An agent can be fully conformant with no board, no port and no server: this is a way of working before it is a deployment.
 
-**One rule splits the layer: default-mount pure discipline; require an explicit request for anything that runs a process, binds a port, spends money, or claims authority.** Withholding discipline is wrong — an agent that could have avoided a misattribution and waited to be asked is worse for the wait. A process, a port, a bill or an authority claim is the operator's to grant, and the offer states its cost.
+**One rule splits the layer: default-mount pure discipline; require an explicit request for anything that runs a process, binds a port, spends money, or claims authority.** Withholding discipline is wrong — an agent that could have avoided a misattribution and waited to be asked is worse for the wait. A process, a port, a bill or an authority claim is the user's to grant, and the offer states its cost.
 
 **Conduct binds before infrastructure exists.** Multi-party conduct rules are surface-independent: they take effect the moment there are three or more participants, whether that is a dedicated room, a messaging group, or a bridged channel with no board anywhere. The failure they prevent — answering a message addressed to someone else — happens on the first multi-party message, long before anyone decides to host anything. Deferring conduct until orchestration exists inverts the order in which the failures occur.
 
@@ -43,7 +43,7 @@ If this standard arrived with no request attached, what to do next is already de
 7. **Research-driven decisions** — For **significant branch points** (strategy, tech selection, market analysis, competitive response, design-principle finalization, etc.), always run the **Research → Report → Plan** three-step loop. No ad-hoc decisions. See § Research-Driven Decision Loop.
 8. **Index ↔ body synchronization** — Whenever a body document is added, retitled, deprecated, or substantially rewritten, **every index that points to it must be updated in the same commit**. A stale index is worse than no index — agents act on the older list. See § Index Synchronization Policy.
 9. **External-interface fan-out (N-way sync)** — When a single capability is described in multiple surfaces (e.g., a Skill markdown + a JSON spec endpoint + a developer install guide + an end-user help page + a strategy doc), all surfaces must be updated in the same work unit. Real incidents happen when one surface lags by even a week. See § External-Interface N-Way Sync.
-10. **Repo residency before doc shape** — Before scaffolding `.agent/`, decide whether the current workspace is the source repo, a private agent-docs sidecar repo, a multi-project orchestration repo, or a scope with upstream-bound work. Private agent notes must not leak into public/collaboration source repos.
+10. **Repo residency before doc shape** — Before scaffolding `.agent/`, decide two independent things: the **layout** — where the agent-docs repo (the *sidecar*) sits relative to the source repos: Layout A sidecar-root (recommended), B sibling, or C in-source (not recommended) — and the **scope** — single project, multi-project orchestration, or upstream split. Private agent notes must not leak into public/collaboration source repos, so Layout C is not offered for a public source.
 11. **Agent-time vs human-time estimation** — When this seed is in use, the AI agent is the worker. Duration estimates apply a multiplier derived from the project's **execution pace mode** (cautious 2–4× for free tier or local LLM, proactive 5–6×, burst 6–8×, sprint 9–10×) adjusted by **task type** (execution-heavy at the mode's upper end, debugging mid, research / strategy ~1× because human review is rate-limiting). Every estimate must declare its basis, split **agent active time** from **human review / approval time**, and calibrate against `.agent/_lessons/` actuals. Mode is set at Phase 0 and may be switched mid-project. Detail: § Agent-Time Estimation Policy.
 12. **Live orchestration (Constellation)** — Multi-agent coordination can graduate from file-based (`.agent/_coordination/`) to a real-time live board (WS + A2A): roles (board/main/local/upstream/collab), key registry, graceful main handoff, infinite-wait bridges. The **A2A bridge interface** is the invariant contract; implementation depth follows the seed tier. Constellation's UI components are authored as `.eux` and brewed with **EstreUX** — a separate, referenced runtime, not a capability this seed owns or teaches. Optional — for concurrent multi-agent operation. Detail: § Constellation (separate module, referenced by URL).
 13. **Execution scheduling (Superscalar)** — When multiple lanes can be made independent, parallel dispatch beats serial when the cost-benefit gate clears (spawn overhead < parallel speedup, typically at ~30-60k token horizons). `issue_width` is bounded by **Anthropic effort band**, **pace_mode cap**, **Little's Law** (PM review throughput / avg task duration), **Kanban WIP ≈ team_size+1**, and **autonomy_available_workers** (workers with autonomous-mode active — non-autonomous workers can't be counted as dispatchable lanes because per-dispatch permission prompts collapse throughput). Optional — for projects whose pace_mode benefits from concurrent execution. Detail: § Execution Scheduling (separate module, referenced by URL).
@@ -167,49 +167,115 @@ Confirm before Phase 3.
 
 ## Phase 2.5 — Bootstrap Residency Check
 
-Before choosing document layers, decide where agent/developer operation docs live. Default: agent docs live in the current source repo under flat `.agent/`.
+Before choosing document layers, decide where agent/developer operation docs live. Two independent axes decide it:
+
+- **Layout** — where the agent-docs repo (the *sidecar*) physically sits relative to the source repos: Layout A, B or C below.
+- **Scope** — how `<scope-root>` is divided inside the agent docs: single project, multi-project orchestration, or upstream split.
+
+Decide the layout first — the agent launch folder, `.gitignore` handling and where later project state lives all depend on it. Layouts are labelled "Layout A/B/C" to keep them apart from Migration A/B/C and the Adoption Catalog row letters.
 
 **Bootstrap style**:
 
 > How should I decide repo residency?
 >
 > 1. **Minimal bootstrap (recommended)** — inspect the current folder, git state, remotes, and obvious repo shape; ask only if ambiguous.
-> 2. **Full manual setup** — ask every repo residency, source-location, upstream, public/private boundary, and multi-project orchestration question.
+> 2. **Full manual setup** — ask every repo residency (layout and scope), source-location, upstream, public/private boundary, and multi-project orchestration question.
 > 3. **Repo provider assisted setup** — infer from GitHub / GitLab / Bitbucket / Azure DevOps / Gitea / Forgejo / self-hosted Git / local git remotes / user-provided repo list, then ask only remaining questions.
 >
 > Security: never ask for passwords or raw access tokens in chat. Prefer installed connectors, authenticated CLIs, public repo URLs, or a user-provided repo summary.
 
-**Empty-or-seed-only folder check**: if the current working folder is empty, contains only this seed prompt, or has no concrete project work yet, ask:
-
-1. Is this folder intended to be a **developer/agent-docs-only repo**?
-2. If yes, where is the source project: under this folder, another local path, remote-only, or not created yet?
-3. Does the source repo already exist locally/remotely, or should a new source project be created?
+**Empty-or-seed-only folder**: if the current working folder is empty, contains only this seed prompt, or has no concrete project work yet, there is no separate question about it. Whether this folder holds only the agent docs and where the source lives are part of the one layout question below (its source-location line), and their answers count as "the user already said" (rule 1). When Layout A applies without asking (rule 5), nothing is asked — not even where the source is: the source repo is created or cloned as a subfolder of the sidecar when it is first needed. Before the agent first creates or clones it, it checks whether the user already has the source in another folder (from the request, or by asking at that point); if so, that is a must-ask case (rule 4), not a second clone. If the request already shows that the source exists at another local path, that is a must-ask case from the start.
 
 **Workspace access warning**:
 
 - Workspace-limited agents such as Antigravity IDE or GitHub Copilot may not access paths outside the opened workspace. If the source project is outside, tell the user to move it under the workspace or link it there.
 - Claude Code and Codex may access external paths, but must verify actual read/write access before relying on them.
 
-**Residency shapes**:
+**Layout** (physical placement):
 
-| Shape | When to use | `<scope-root>` |
+| Layout | Shape | `.gitignore` | Strength / cost |
+| --- | --- | --- | --- |
+| **Layout A — sidecar-root (recommended)** | The sidecar repo is the top-level folder; source repos and their worktrees are subfolders. The agent is launched from the sidecar folder. | Each source subfolder is listed in the sidecar's root `.gitignore` (Layout A source guard below). | Works in workspace-limited harnesses, because the sources are inside the opened folder. **Cost**: a `git worktree` of the sidecar does not contain the nested source repos (Superscalar.md § 3, "Nested independent-repo limitation"), so parallel lanes use each source repo's own `git worktree add`, placed in an ignored folder of the sidecar (e.g. `wt/`). |
+| **Layout B — sibling** | A plain parent folder (not a repo) dedicated to this project — the *project folder* — holds the sidecar and the source repos side by side. The agent is launched from the sidecar folder. | Not needed. | No `.gitignore` entries; every source repo stays a top-level repo. **Constraint**: the sources are outside the opened workspace — workspace-limited harnesses cannot reach them (warning above), and other harnesses need external-path access verified. |
+| **Layout C — in-source (not recommended)** | Agent docs live in the source repo itself. | — | Nothing extra to set up. Doc history and source history mix in one repo, and private notes leak when the source is public (Principle 10). Not offered when the source is public or collaboration-owned. |
+
+**Scope** (inside the agent docs, independent of layout):
+
+| Scope | When to use | `<scope-root>` |
 | --- | --- | --- |
-| Flat default | One project; agent docs live in source repo or one sidecar repo. | `.agent/` |
-| Agent-docs sidecar | Source repo is public/collaboration-owned or should not carry private agent docs. | `.agent/` plus `source-map.md` |
+| Single project | One project. | `.agent/` (plus `source-map.md`, always, under Layout A or B) |
 | Multi-project orchestration | One agent-docs repo operates several independent project repos (more independent than FE/BE roles). | `.agent/<unit-project-name>/` |
 | Upstream split | Developer operates/can update upstream, and upstream-bound changes are first implemented here. | `<scope-root>/project/` + `<scope-root>/upstream/` by default |
 
+Layout and scope combine freely: Layout A + multi-project = one sidecar with several source repos as ignored subfolders; Layout B + multi-project = one sidecar beside several source repos under the same parent folder.
+
+**Sidecar marker**: under Layout A and B the sidecar always carries `<scope-root>/source-map.md` (normally `.agent/source-map.md`). It records where the source repos are, and it is the positive marker that tells a Layout A or B sidecar apart from a Layout C repo. "Agent docs" means a `.agent/` folder or an `AGENTS.md`; a `CLAUDE.md` alone does not count (it is often just a harness init file; a migration reads rule files more broadly — rule 2 below). How a folder reads:
+
+- **Layout A** — a git root with agent docs and the sidecar marker, and at least one immediate subfolder that is a git root ignored by it (`.gitignore`, including allow-list patterns such as `/*` with `!` re-includes, or `.git/info/exclude`).
+- **Layout B** — a plain (non-git) folder holding two or more git roots, one of which carries agent docs and the sidecar marker; the others may carry a bridge file pointing at the sidecar. The plain folder is the project folder; the git root with the marker is the sidecar. A B sidecar looked at alone resembles Layout C, so it is judged from its project folder.
+- **Layout C** — a git root with agent docs and no sidecar marker. A plain development folder that holds several repos is not Layout B.
+- Anything else is unclear or has no layout.
+
+A `source-map.md` in a Layout C repo — left by an older project, or written under Adoption Catalog row H because the docs point to several source repos — makes the repo read as unclear rather than C (and an unclear sibling means no inertia). `/egsidecar`, eg-migration and eg-upgrade treat unclear by reading the layout recorded in `AGENTS.md` or `<scope-root>/README.md`, and otherwise ask; they never take unclear for C.
+
+**A sidecar from before the marker**: seeds before v2.8.0 allowed a sidecar without `source-map.md`, so such a sidecar reads as Layout C. A C verdict whose evidence shows an ignored nested git root, a source repo beside it, or an older "agent-docs sidecar" residency line may be one (the kit scanner adds "possibly a pre-marker sidecar" in the first case). Confirm with the user; if it is one, write `<scope-root>/source-map.md` and record the layout (A or B) — nothing moves, and `/egsidecar` is not offered.
+
 If upstream split applies, default the upstream folder name to `upstream/`. If the user names it explicitly (`estreui`, `payments-sdk`, `internal-platform`, etc.), use that name instead.
 
-If the user says a source project folder is now inside the current workspace, verify it exists. If it is a separate source repo or linked project folder that should not be committed into an agent-docs repo, add its root-relative path to the root `.gitignore` automatically. Do not add guessed paths. Do not duplicate existing entries. If the user intends a submodule/gitlink, do not ignore it.
+**Layout A source guard**: under Layout A, when a source repo folder (or a source worktree folder) sits inside the sidecar, verify it exists, then add its root-relative path to the sidecar's root `.gitignore` automatically. Do not add guessed paths. Do not duplicate existing entries. If the user intends a submodule/gitlink, do not ignore it.
 
-Record the chosen residency in `AGENTS.md` and in `<scope-root>/README.md` during Phase 7.
+**Choosing the layout** — two filters come first, before any rule decides:
+
+- **Harness filter** — in a workspace-limited harness, Layout B is removed: its sources would sit outside the opened folder.
+- **Public-source filter** — if the source is public or collaboration-owned, Layout C is removed.
+
+Then check these rules in order; the first one that applies decides, within what the filters left. A filter never skips a rule: when only Layout A is left, rules 1–4 still come first, and the only-A shortcut itself belongs to rule 5. Always announce the basis in one line: applying without asking means not asking, not staying silent.
+
+1. **The user already said** — in the request, an earlier answer (including the source-location line of the layout question), or a layout recorded in `AGENTS.md` or `<scope-root>/README.md` → use it. If the user named a layout that a filter removed, do not apply it silently: state the reason and ask once. A recorded layout still decides when a scan disagrees with it; state both, and ask before any folder is moved.
+2. **The current folder's own inertia** — an existing project (migration) already set in Layout A, B or C keeps that layout, even one a filter would remove; folders are never moved during a migration (a folder move is an expensive reversal). For this rule and for migration, a source repo that holds agent rule files of any kind — `CLAUDE.md`, `AGENTS.md`, `.agent/` or another tool's rule files — counts as Layout C; the narrower agent-docs definition above (a `CLAUDE.md` alone does not count) governs only how folders are classified and sibling inertia. If it is Layout C, mention once, after the migration, that `/egsidecar` can convert it to A or B (with the filter's reason, if one applies) — unless the user confirmed it as a sidecar from before the marker (above). A declined or postponed conversion becomes a row in `<scope-root>/PM/NNN_seed_migration_triggers.md`.
+3. **Inertia across this machine's work folders** — look at the sibling folders one level under the working folder's parent, structure markers only (scan limits below). If **two or more** sibling projects carry agent docs and **all** of them use the same layout, apply that layout without asking and announce it with the number of folders it rests on. Mixed layouts = no inertia. A C sibling that may be a sidecar from before the marker (agent docs and an ignored nested git root, no marker) counts as unclear, so it does not count toward C inertia. If that layout is one a filter removed, treat it as no inertia. In a must-ask case (rule 4) the inertia layout becomes the recommendation of the one question instead of being applied silently.
+   - **Inertia B in a fresh folder**: the sibling folders are Layout B project folders, so the working folder becomes this project's project folder (plain, not a repo). The sidecar is created as a subfolder of it and the source repos sit beside the sidecar. Phase 7 scaffolds into the sidecar, and because Layout B launches the agent from the sidecar, tell the user to relaunch the agent there afterwards.
+4. **Must-ask cases (never silent)** — ask once, naming the folder that would move or be wrapped:
+   - Bootstrapping inside an existing source repo that has history but no agent docs: Layout A or B would move or wrap that folder (Layout C keeps it in place).
+   - The source already lives at another local path: a Layout B shape already exists, and Layout A would move or re-clone the source.
+   - If the filters left only Layout A, the question asks to confirm Layout A, naming the folder that would be wrapped or moved.
+5. **Otherwise** (empty folder, new project):
+   - The filters left only Layout A → apply it without asking and announce it. This shortcut belongs to this rule alone: it never overrides rule 2 (a migration keeps its layout) or rule 4 (a must-ask case still asks).
+   - The user handed the choice over ("just pick", "quick", "use the defaults"), or chose Minimal bootstrap and nothing is ambiguous → apply **Layout A without asking** and announce it; the user can still override before Phase 7 scaffolds anything.
+   - Anything else → **ask once** (below). "Not sure" or "skip" → Layout A, announced.
+
+**The layout question** — presented per Hyperbrief §5.6.9: plain words (the technical terms stay in the table above), cost and benefit per option, a recommendation, and an "explain more simply" fallback. Only the options the filters left are shown. Unlike a question this standard leaves without a default — where no option is marked and "skip" picks nothing — this one carries a recommendation and a default:
+
+> Where should the agent's notes (its rules, plans and records) live, compared with your code?
+>
+> 1. **A separate notes folder with your code folder inside it (recommended — Layout A)** — + Works even in tools that only see the one folder you open; your private notes never end up in your code's history. − Running several copies of the code side by side for parallel work needs one extra setup step.
+> 2. **A notes folder next to your code folder (Layout B)** — + Your code folder stays exactly as it is. − Tools that only see the one folder you open cannot see your code.
+> 3. **The notes inside your code folder (not recommended — Layout C)** — + Nothing extra to set up. − Notes and code changes mix in one history, and anyone who can see the code can see the notes (not offered when the code is public).
+>
+> Does your code exist yet? Not yet / Yes, in another folder on this computer / Yes, only online.
+>
+> If you skip this or are not sure, I will use 1. Say "explain more simply" for a plainer version.
+
+The source-location line is asked only when the folder is empty or seed-only and the source location is still unknown; it is part of the same question, not a second one. If the code is in another folder on this computer, option 2 keeps it where it is, and option 1 moves or re-clones it into the notes folder only after a confirmation.
+
+**Inertia scan limits** (rule 3):
+
+- **Where**: only the sibling folders directly under the working folder's parent — no recursion — or a path the user names. If the working folder sits inside a project folder (its parent already holds this project's source repo), those siblings are the project's own repos, not other projects: look one level higher, at the project folder's siblings.
+- **Read**: whether a folder is a git root (`.git` exists); whether `.agent/` or `AGENTS.md` exist and whether the sidecar marker `source-map.md` exists under `.agent/` (existence only); whether its immediate subfolders are git roots; whether those subfolder names are ignored by its `.gitignore` or `.git/info/exclude` (pattern match against the name only).
+- **Not read**: file contents (beyond that name match), source code, history, remote URLs.
+- **Excluded**: other people's projects — folders the user says are not theirs, or that were shared with them.
+- **Report**: say what was looked at — the folder count and the verdict.
+- **Optional mechanisation**: the EG kit ships a read-only helper, `plugins/estregenesis/scripts/layout-scan.cjs`, that applies these limits and prints a per-folder verdict — Layout A, B, C, unclear or none — with its basis, as JSON or as text (`--text`). A harness that cannot read the parent folder skips rule 3.
+
+**Converting later**: an existing Layout C project can be converted to Layout A or B with the kit skill `/egsidecar` (dry-run plan first, backup before changes, source history never rewritten, destructive and outward-facing steps confirmed one by one; it writes the sidecar marker `source-map.md`). Migration never moves folders by itself; a declined conversion is recorded in `<scope-root>/PM/NNN_seed_migration_triggers.md`.
+
+Record the chosen layout, scope and the one-line basis in `AGENTS.md` and in `<scope-root>/README.md` during Phase 7.
 
 ---
 
 ## Phase 3 — Document Management Structure
 
-This project defaults to a **three-layer document separation**. The tree below shows the flat default. If Phase 2.5 chose a sidecar, multi-project, or upstream split shape, mount the `.agent/` contents under the selected `<scope-root>`.
+This project defaults to a **three-layer document separation**. The tree below shows the single-project scope with `.agent/` at the root of the repo that holds the agent docs (the sidecar under Layout A or B, the source repo under Layout C). If Phase 2.5 chose a multi-project or upstream split scope, mount the `.agent/` contents under the selected `<scope-root>`.
 
 ```
 project-root/
@@ -372,7 +438,7 @@ Files to generate in Phase 7 Step A. Templates in **§ File Templates**. Replace
 - [ ] `AGENTS.md` — common SSoT (incorporating Phases 1–5 decisions)
 - [ ] `README.md` — project first impression
 - [ ] `.gitignore` — Common block + Phase 2 stack rows + Seed-produced artifacts block (template in § File Templates)
-- [ ] If this is an agent-docs sidecar repo and the source folder is placed/linked under root: add that source folder path to `.gitignore` only after verifying the user-identified folder exists and is not a submodule/gitlink.
+- [ ] If Phase 2.5 chose Layout A (sidecar-root) and a source repo folder or source worktree folder is placed/linked under the sidecar root: add that folder path to `.gitignore` only after verifying the user-identified folder exists and is not a submodule/gitlink (no guessed paths, no duplicate entries). Layouts B and C add no source entries.
 
 ### AI service bridges (only those selected in Phase 4)
 - [ ] `CLAUDE.md` (Claude Code)
@@ -387,10 +453,10 @@ Files to generate in Phase 7 Step A. Templates in **§ File Templates**. Replace
 - [ ] `.rules` (Zed / generic fallback)
 
 ### Agent workspace (`<scope-root>`)
-- [ ] `<scope-root>/README.md` — includes repo residency and read-order note
+- [ ] `<scope-root>/README.md` — includes repo residency (Layout A/B/C + scope + the one-line basis of the layout choice) and read-order note
 - [ ] `<scope-root>/rules.md`
 - [ ] `<scope-root>/architecture.md`
-- [ ] `<scope-root>/source-map.md` (if agent docs live outside source repo or orchestration points to source repos)
+- [ ] `<scope-root>/source-map.md` (always under Layout A or B — it is the sidecar marker; also when orchestration points to source repos)
 - [ ] `<scope-root>/public-boundary.md` or `<scope-root>/style-guide.md` (if source is public/collaborative or docs may be promoted public)
 - [ ] `<scope-root>/project/upstream-vs-local.md` (if upstream split applies)
 - [ ] `<scope-root>/_coordination/README.md`
@@ -449,7 +515,7 @@ Files to generate in Phase 7 Step A. Templates in **§ File Templates**. Replace
 
 ## 1. Context files (reading order)
 
-Agent workspace root: `[Phase 2.5 <scope-root>, default .agent/]`
+Agent workspace root: `[Phase 2.5 <scope-root>, default .agent/]` · layout: `[Phase 2.5 Layout A / B / C]`
 
 1. `AGENTS.md` — this file
 2. `<scope-root>/rules.md` — working rules
@@ -1314,6 +1380,8 @@ Found in your project:
 
 Do **not** make recommendations yet — just the inventory.
 
+Include the current layout (Phase 2.5 Layout A/B/C) in the inventory. Migration keeps it and never moves folders. A C verdict that may be a sidecar from before the marker is confirmed first (Phase 2.5). If it is Layout C, mention once, after the migration, that `/egsidecar` can convert it to Layout A or B; a declined conversion is recorded in `<scope-root>/PM/NNN_seed_migration_triggers.md`.
+
 **Step 2 — Extract shared content**. From each existing bridge file, pull out the language/commit/git/document rules that are **service-agnostic**. These become the body of `AGENTS.md`. Service-specific bits (Claude Skill references, Cursor MDC frontmatter, Windsurf-specific rules, Copilot's code-review style hints) stay in their bridge files.
 
 **Step 3 — Create `AGENTS.md` as new SSoT**. Use the AGENTS.md template from § File Templates. Populate with extracted shared content + project-specific context (tech stack, directory map, roles if multi-part). The key sections that should always be present:
@@ -1419,7 +1487,8 @@ Confirm all services give consistent summaries. Any divergence → investigate w
 | §13.x operating disciplines pointerized (inline bodies in § Constellation → `Constellation.md` SSoT pointers; seed keeps invariant vocabulary + one-line gists: §13.11 emission · §13.13 ack layer · §13.16.6 turn-end ritual 6 elements · §13.17 structured-prompt ban · §13.19 deadlock · §13.20 blocker · §13.21 fresh-context defer) + provenance/verbatim redaction (msgId · Delegate seq · policy # · commit-hash citations removed) + § EG Module Registry (one-table of 5 modules: category / adoption trigger / body raw URL / plugin / version locations) | v2.5.0 |
 | registry to seven — Corporate row added (durable-role agent organization module) | v2.6.0 |
 | Mode R (Reception) — the contract for being handed the standard with no request attached (reception is installation, not production; default-mount pure discipline only; conduct binds before infrastructure) | v2.6.1 |
-| harness tier (seed / lean / active / resident) — the mechanism behind § EG Module Registry's adoption trigger. Default `lean`, derived rather than asked at Phase 0, switchable mid-project (an agent may only lower it; raising is the operator's call), and the floor is tier-independent | v2.7.0 |
+| harness tier (seed / lean / active / resident) — the mechanism behind § EG Module Registry's adoption trigger. Default `lean`, derived rather than asked at Phase 0, switchable mid-project (an agent may only lower it; raising is a human decision), and the floor is tier-independent | v2.7.0 |
+| Phase 2.5 layout axis split from scope — Layout A sidecar-root (recommended) / B sibling / C in-source (not recommended), independent of the multi-project / upstream-split scope; ordered layout decision policy (harness and public-source filters first, then user said → current folder's inertia → same-machine sibling-folder inertia → must-ask cases → otherwise silent Layout A or ask once) with a one-line basis announcement; the empty-folder questions folded into the one layout question; sidecar marker `<scope-root>/source-map.md` for Layout A and B, agent docs = `.agent/` or `AGENTS.md`; inertia scan limits (parent folder one level, structure markers only) + optional read-only `layout-scan.cjs`; Layout A worktree cost; `.gitignore` source guard attached to Layout A; later C → A/B conversion via `/egsidecar` (Adoption Catalog row V) | v2.8.0 |
 
 Present a filtered diff to the user as a numbered menu:
 
@@ -1486,9 +1555,9 @@ When a project does not adopt every seed option immediately, preserve the deferr
 | E | `_questions/` | Async Q&A needs durable routing. | `<scope-root>/_questions/` |
 | F | `rules.md` | AGENTS.md grows too large or scope-specific rules diverge. | `<scope-root>/rules.md` |
 | G | `architecture.md` | Scope-specific architecture outgrows existing docs. | `<scope-root>/architecture.md` |
-| H | `source-map.md` | Agent docs live outside source repo or point to multiple source repos. | `<scope-root>/source-map.md` |
+| H | `source-map.md` | Required under Layout A or B (the sidecar marker); otherwise when agent docs point to multiple source repos — in a Layout C repo the file makes the scanner report unclear, so the layout must also be recorded (Phase 2.5, Sidecar marker). | `<scope-root>/source-map.md` |
 | I | `public-boundary.md` / `style-guide.md` | Public/collaboration boundary or sanitization needed. | `<scope-root>/public-boundary.md` |
-| J | `.gitignore` source guard | Source folder is placed/linked under an agent-docs repo. | root `.gitignore` |
+| J | `.gitignore` source guard | Layout A — a source folder is placed/linked under the sidecar. | root `.gitignore` |
 | K | Multi-project folders | One agent-docs repo operates several independent project repos. | `.agent/<unit-project-name>/` |
 | L | Upstream split | Upstream-bound changes are first implemented here. | `<scope-root>/project/` + `<scope-root>/upstream/` |
 | M | `upstream-vs-local.md` | Upstream-bound vs local-only files need classification. | `<scope-root>/project/upstream-vs-local.md` |
@@ -1500,6 +1569,7 @@ When a project does not adopt every seed option immediately, preserve the deferr
 | S | Bilingual docs parallel | Public docs need multiple working languages. | public-facing docs |
 | T | `review/` + `roadmap/` split | Findings and planned improvements outgrow one list. | `<scope-root>/review/`, `<scope-root>/roadmap/` |
 | U | lint indexes spec | Index ↔ file consistency drift needs automation. | repo root or `<scope-root>/lint.mjs` |
+| V | Layout conversion (Layout C → A or B) | The source goes public or collaboration-owned, doc commits crowd the source history, or more source repos join. | `/egsidecar` (EG kit skill) |
 
 Each deferred row records: option, why deferred, trigger, and adoption work. When a trigger fires, perform the work and mark the row DONE. The catalog is a menu, not a checklist.
 
@@ -1520,7 +1590,7 @@ A tier rises on **need, not size** — not because the project is large, but bec
 
 Two switching rules (invariant):
 
-- **An agent may only lower it; raising is the operator's call.** Lowering saves the operator's budget, raising spends it — the same principle that puts the deep briefing tier behind an explicit request (whoever pays decides). An agent may *say* it should be raised.
+- **An agent may only lower it; raising is a human decision.** Lowering saves the user's budget, raising spends it — the same principle that puts the deep briefing tier behind an explicit request (whoever pays decides). An agent may *say* it should be raised.
 - **The floor does not move with the tier.** The autonomous-execution rule and the loss / external-publish gates are tier-independent. Lowering the tier means reading less and interrupting less — not being less careful.
 
 | Module | Category (one line) | Adoption trigger | Body | Plugin |

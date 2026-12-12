@@ -27,6 +27,16 @@ Then classify:
 
 State the mode and the evidence for it in one line before touching anything.
 
+Also state the **layout** (seed Phase 2.5, A/B/C). Read the record first — a `layout:` line in `AGENTS.md` or `<scope-root>/README.md`, and whether `<scope-root>/source-map.md` (the sidecar marker) exists — then measure, always passing the project root so the working directory does not matter:
+
+```
+node <this skill's base directory>/../../scripts/layout-scan.cjs --target <project root> --no-siblings --text
+```
+
+The project root is the folder that holds the agent docs. A B sidecar is recognised as B by its sidecar marker even with `--no-siblings`. For migration the seed (Phase 2.5, rule 2) counts a source repo that holds agent rule files of any kind — `CLAUDE.md`, `AGENTS.md`, `.agent/` or another tool's rule files — as Layout C, so **`none` with only a `CLAUDE.md` or other per-tool rule files** is Layout C here; the scanner's narrower agent-docs definition (a lone `CLAUDE.md` does not count) is for classification and sibling inertia only. `unclear` (for example a C repo that kept an old `source-map.md`) → report the evidence line, follow the recorded layout if there is one, and otherwise ask; never take it for C. When the record and the scan disagree, report both and keep the record (seed rule 1); a migration moves nothing, so there is nothing to ask before. An older residency line that names no layout, such as «Agent-docs sidecar» (seeds before the A/B/C names), is not a recorded A or B and does not settle the layout: it goes to the pre-marker check below. **A `C` that may be a sidecar from before the marker** — the evidence shows an ignored nested git root (the scanner adds «possibly a pre-marker sidecar»), a source repo beside the project root, or an older «agent-docs sidecar» residency line: earlier seeds allowed a sidecar without `source-map.md`. Ask the user; if it is one, write `<scope-root>/source-map.md` (the sources and the layout line), record the layout (A or B) in the inventory and later in `AGENTS.md` and `<scope-root>/README.md`, move nothing, and do not offer `/egsidecar`.
+
+The migration keeps whatever layout it finds: **a C project (agent docs inside the source repo) stays C throughout** — moving folders mid-migration stacks two changes and is the expensive kind to undo. The conversion is mentioned once, after the migration, in step 4.
+
 ## 1. Fetch the seed
 
 Same tier table as `/eg-bootstrap` — default **Lite**, user's prevailing language. One tier per repo.
@@ -56,3 +66,5 @@ Before reporting done, check by inspection: every bridge file points at `AGENTS.
 ## 4. Report + offer the module layer
 
 Report: mode taken · rules promoted / dropped (with counts) · bridges rewritten · anything unresolved. Then offer the six optional modules in one line — `/egrich` wires all of it at once.
+
+If the layout is C (and the user did not confirm it as a sidecar from before the marker, step 0), add one line, after the migration report: `/egsidecar` can move the agent docs into a sidecar (A or B) later. Offer it once, not on every run; if the user postpones it, record a row in `<scope-root>/PM/NNN_seed_migration_triggers.md` (option, why deferred, trigger, adoption work) as the seed does for every deferred catalog option.

@@ -1,6 +1,6 @@
 # EstreGenesis — AI Native 프로젝트 마스터 시드 프롬프트 (한국어)
 
-<!-- seed-tier: Master; language: Korean; version: v2.7.0; date: 2026-08-02; counterpart: AI_Native_Project_Master_Seed_Prompt.md; changelog: upstream EstreGenesis repository CHANGELOG.md, not target project README.md; v2.5.0 = 가지치기+레지스트리 cut — 운영 규율 §13.x 인라인 → Constellation.md SSoT 포인터화 (invariant 어휘 + 1줄 요지만 시드 유지) + provenance/verbatim redaction + § EG 모듈 레지스트리 (5종 1-테이블) 신설; v2.5.1 = 레지스트리 6종 — Compendium 행 추가 (Migration-B dogfood 후속); v2.6.0 = 레지스트리 7종 — Corporate 행 추가 (역할 기반 에이전트 조직 모듈 신설); v2.6.1 = 모드 R (수용) 추가 — 요청 없이 표준만 건네받았을 때의 계약 (수용=설치·생산 아님 · 순수 규율 기본탑재 / 프로세스·포트·비용·권한은 명시적 요청 · 처신은 인프라보다 먼저 · 부트스트랩은 첫 산출물보다 먼저); v2.7.0 = 하네스 티어 — 「묻지 않아도 얼마나 켜져 있나」 축 신설 (seed/lean/active/resident · 기본 lean · Phase 0 에서 묻지 않고 파생 · 규모 아닌 필요로 상승 · 에이전트는 내릴 수만, 올리는 건 운영자 · 자율 실행과 손실 게이트 바닥은 티어와 무관) + 델타 목록에 v2.6.0 · v2.6.1 소급 등재 -->
+<!-- seed-tier: Master; language: Korean; version: v2.8.0; date: 2026-12-12; counterpart: AI_Native_Project_Master_Seed_Prompt.md; changelog: upstream EstreGenesis repository CHANGELOG.md, not target project README.md; v2.5.0 = 가지치기+레지스트리 cut — 운영 규율 §13.x 인라인 → Constellation.md SSoT 포인터화 (invariant 어휘 + 1줄 요지만 시드 유지) + provenance/verbatim redaction + § EG 모듈 레지스트리 (5종 1-테이블) 신설; v2.5.1 = 레지스트리 6종 — Compendium 행 추가 (Migration-B dogfood 후속); v2.6.0 = 레지스트리 7종 — Corporate 행 추가 (역할 기반 에이전트 조직 모듈 신설); v2.6.1 = 모드 R (수용) 추가 — 요청 없이 표준만 건네받았을 때의 계약 (수용=설치·생산 아님 · 순수 규율 기본탑재 / 프로세스·포트·비용·권한은 명시적 요청 · 처신은 인프라보다 먼저 · 부트스트랩은 첫 산출물보다 먼저); v2.7.0 = 하네스 티어 — 「묻지 않아도 얼마나 켜져 있나」 축 신설 (seed/lean/active/resident · 기본 lean · Phase 0 에서 묻지 않고 파생 · 규모 아닌 필요로 상승 · 에이전트는 내릴 수만, 올리는 건 사람이 정함 · 자율 실행과 손실 게이트 바닥은 티어와 무관) + 델타 목록에 v2.6.0 · v2.6.1 소급 등재; v2.8.0 = 배치 축 — Phase 2.5 가 배치 (배치 A sidecar-root 권장 / B sibling / C in-source 비권장) 를 범위 (multi-project · upstream split) 에서 분리; 순서 있는 배치 판단 정책 (harness·공개 source 필터 먼저, 반드시 묻는 경우, source 위치까지 담은 배치 질문은 많아야 한 번) 과 한 줄 근거 공지, sidecar 표지 source-map.md, 범위를 제한한 형제 폴더 관성 탐색, 배치 A worktree 비용, 나중의 C → A/B 전환은 /egsidecar -->
 
 > **사용법**: 새 프로젝트를 시작할 때 이 파일 전체를 복사해 선택한 AI 코딩 에이전트(Claude Code · Cursor · Copilot · Antigravity · Windsurf · Cline · Aider · Continue · Codex CLI · Amazon Q · Gemini CLI 등 어느 것이든)의 첫 대화 입력으로 붙여넣으세요. 이 프롬프트를 읽은 에이전트는 **대화형 부트스트랩 세션**을 시작해 프로젝트 셋업을 단계적으로 안내합니다.
 >
@@ -26,7 +26,7 @@
 
 **수용은 설치예요, 생산이 아니에요.** 규약을 설치하고 · 규율 기본값을 장착하고 · 쓸 수 있지만 꺼둔 것을 알린 뒤 **멈춰요.** 시연물을 만드는 게 이 자리의 실패 양상이에요 — 아무도 요청하지 않은 산출물이 나오는데, 정작 그걸 어떻게 기록할지 정하는 규약은 아직 없거든요. 보드는 수용의 일부가 아니에요. 보드도 포트도 서버도 없이 이 표준에 완전히 부합할 수 있어요 — 이건 배치이기 전에 일하는 방식이에요.
 
-**층을 가르는 규칙은 하나예요: 순수 규율은 기본탑재, 프로세스를 띄우거나 포트를 열거나 돈을 쓰거나 권한을 주장하는 것은 명시적 요청.** 규율을 아끼는 건 틀렸어요 — 오인을 막을 수 있었는데 요청을 기다린 에이전트는 기다린 만큼 더 나빠요. 반대로 프로세스·포트·비용·권한은 운영자가 줄 몫이고, 제안할 때 비용을 함께 적어요.
+**층을 가르는 규칙은 하나예요: 순수 규율은 기본탑재, 프로세스를 띄우거나 포트를 열거나 돈을 쓰거나 권한을 주장하는 것은 명시적 요청.** 규율을 아끼는 건 틀렸어요 — 오인을 막을 수 있었는데 요청을 기다린 에이전트는 기다린 만큼 더 나빠요. 반대로 프로세스·포트·비용·권한은 사용자가 줄 몫이고, 제안할 때 비용을 함께 적어요.
 
 **처신은 인프라보다 먼저 발효돼요.** 다자 대화 규율은 표면에 안 매여 있어서, 참여자가 셋 이상인 공간이면 어디서든 즉시 적용돼요 — 전용 방이든 메신저 그룹이든 보드가 아예 없는 채널이든요. 막으려는 실패(남에게 온 말에 대신 답하기)는 첫 다자 메시지에서 일어나요. 누가 오케스트레이션을 세우기로 결심하기 훨씬 전이에요. 처신을 «인프라 생기면» 으로 미루면 실패가 실제로 일어나는 순서를 뒤집는 거예요.
 
@@ -43,7 +43,7 @@
 7. **조사 기반 의사결정** — 전략·기술 선정·시장 분석·경쟁 대응·설계 원칙 확정 등 **중대 분기**에서는 반드시 **조사(Research) → 리포트(Report) → 계획(Plan)** 3단계 루틴 수행. 즉흥 결정 금지. 상세는 § 조사 기반 의사결정 루틴 참조
 8. **인덱스 ↔ 본문 동기화** — 본문 문서를 추가·재명명·폐기·대규모 재작성할 때 **그 문서를 가리키는 모든 인덱스를 같은 커밋에서 갱신**. 낡은 인덱스는 인덱스 없음보다 나쁘다 — 다른 에이전트가 옛날 목록으로 작업해버림. 상세는 § 인덱스 동기화 정책 참조
 9. **외부 인터페이스 N-way sync** — 하나의 기능이 N개 표면(Skill 마크다운 + JSON 스펙 endpoint + 개발자 install 가이드 + 사용자 도움말 + 전략 문서 등)에 동시에 묘사될 때, 모든 N개 표면을 같은 작업 단위에서 갱신. 한 표면만 일주일 뒤처져도 외부 AI가 잘못된 안내로 작동한 실측 사고가 발생함. 상세는 § 외부 인터페이스 N-way sync 참조
-10. **Repo residency before doc shape** — `.agent/`를 scaffold하기 전에 현재 workspace가 source repo인지, private agent-docs sidecar repo인지, multi-project orchestration repo인지, upstream-bound work를 가진 scope인지 먼저 결정. private agent note가 public/collaboration source repo에 새면 안 됨
+10. **Repo residency before doc shape** — `.agent/`를 scaffold하기 전에 서로 독립인 두 가지를 먼저 결정: **배치(layout)** — agent-docs repo(*sidecar*)가 source repo에 대해 어디에 놓이는가: 배치 A sidecar-root (권장), B sibling, C in-source (비권장) — 와 **범위(scope)** — 단일 project, multi-project orchestration, upstream split. private agent note가 public/collaboration source repo에 새면 안 되므로, 공개 source에는 배치 C를 선택지로 내지 않음
 11. **Agent-time vs human-time 추정** — 본 시드가 사용 중일 때 작업자는 AI 에이전트. 모든 duration 추정은 프로젝트의 **실행 페이스 모드** (Cautious 2~4× — 무료 티어 또는 로컬 LLM, Proactive 5~6×, Burst 6~8×, Sprint 9~10×) 와 **작업 유형** (실행 중심은 모드 범위 상단, 디버깅은 중간, 연구·전략 결정은 인간 검토가 율속이라 모드 무관 ~1×) 의 곱으로 산정. 모든 추정은 (a) 어떤 기준을 썼는지 명시, (b) **agent active time** 과 **human review / approval time** 분리, (c) `.agent/_lessons/` 의 실측치로 보정. 모드는 Phase 0 에서 설정, 프로젝트 진행 중 전환 가능. 상세는 § Agent-Time 추정 정책 참조
 12. **라이브 오케스트레이션 (Constellation)** — 멀티에이전트 코디네이션을 파일 기반(`.agent/_coordination/`)에서 실시간 라이브보드(WS + A2A)로 격상 가능: role(board/main/local/upstream/collab)·키 레지스트리·메인 graceful 핸드오프·무한대기 브릿지. **A2A 브릿지 인터페이스가 불변 계약**, 구현 깊이는 시드 티어를 따라감. Constellation 의 UI 컴포넌트는 `.eux` 로 작성해 **EstreUX** 로 brew — EstreUX 는 별도 참조 런타임이고 본 시드가 소유·교육하는 기능이 아님. 선택적 — 동시 멀티에이전트 운영용. 상세는 § Constellation 참조 (별도 모듈, URL 참조)
 13. **실행 스케줄링 (Superscalar)** — 여러 lane이 독립으로 분리 가능하고 cost-benefit 게이트(spawn 오버헤드 < 병렬 가속, 대개 ~30-60k 토큰 지평)가 통과되면 병렬 디스패치가 직렬보다 유리. `issue_width`는 **Anthropic effort band**, **pace_mode 상한**, **Little's Law**(PM 리뷰 throughput / 평균 작업 길이), **Kanban WIP ≈ 팀 크기+1**, **autonomy_available_workers**(오토모드 활성 워커 — 비-오토모드 워커는 매 dispatch마다 권한 창이 throughput을 무너뜨려 dispatchable lane으로 셀 수 없음)로 제한. 옵션 — 동시 실행이 pace_mode에 이득인 프로젝트용. 자세한 내용: § 실행 스케줄링 참조 (별도 모듈, URL 참조)
@@ -167,49 +167,115 @@ Phase 3로 넘어가기 전 사용자 확인.
 
 ## Phase 2.5 — Bootstrap Residency Check
 
-문서 레이어를 고르기 전에 agent/developer operation docs가 어디에 살아야 하는지 결정합니다. 기본값: agent docs는 현재 source repo 안 flat `.agent/`에 둡니다.
+문서 레이어를 고르기 전에 agent/developer operation docs가 어디에 살아야 하는지 결정합니다. 서로 독립인 두 축으로 정합니다.
+
+- **배치(layout)** — agent-docs repo(*sidecar*)가 source repo에 대해 물리적으로 어디에 놓이는가: 아래 배치 A, B, C.
+- **범위(scope)** — agent docs 안에서 `<scope-root>`를 어떻게 나누는가: 단일 project, multi-project orchestration, upstream split.
+
+배치를 먼저 정합니다 — 에이전트를 켜는 폴더, `.gitignore` 처리, 이후 project 상태가 놓일 자리가 모두 배치에 따라 달라집니다. Migration A/B/C 및 Adoption Catalog 행 문자와 섞이지 않도록 「배치 A/B/C」라고 부릅니다.
 
 **부트스트랩 방식**:
 
 > repo residency를 어떻게 결정할까요?
 >
 > 1. **Minimal bootstrap (추천)** — 현재 폴더, git 상태, remotes, 명확한 repo shape를 검사하고 애매한 경우에만 질문.
-> 2. **Full manual setup** — repo residency, source 위치, upstream, public/private 경계, multi-project orchestration 질문을 모두 진행.
+> 2. **Full manual setup** — repo residency (배치와 범위), source 위치, upstream, public/private 경계, multi-project orchestration 질문을 모두 진행.
 > 3. **Repo provider assisted setup** — GitHub / GitLab / Bitbucket / Azure DevOps / Gitea / Forgejo / self-hosted Git / local git remotes / 사용자가 제공한 repo list로 추론 후 남은 질문만 진행.
 >
 > 보안: password나 raw access token을 채팅으로 요청하지 않습니다. 설치된 connector, 인증된 CLI, public repo URL, 사용자가 제공한 repo 요약을 선호합니다.
 
-**빈 폴더 / 시드만 있는 폴더 점검**: 현재 작업 폴더가 비어 있거나, 이 seed prompt만 있거나, 아직 구체적 project work가 없다면 다음을 묻습니다.
-
-1. 이 폴더가 **developer/agent-docs-only repo**인가?
-2. 맞다면 source project는 어디에 있는가: 이 폴더 아래, 다른 local path, remote-only, 아직 없음?
-3. source repo가 local/remote에 이미 있는가, 아니면 새 source project를 만들어야 하는가?
+**빈 폴더 / 시드만 있는 폴더**: 현재 작업 폴더가 비어 있거나, 이 seed prompt만 있거나, 아직 구체적 project work가 없어도 따로 묻는 질문은 없습니다. 이 폴더가 agent docs만 담는지, source가 어디에 있는지는 아래 배치 질문 하나에 들어 있고 (source 위치 줄), 그 답은 「사용자가 이미 말함」(규칙 1)으로 칩니다. 배치 A를 묻지 않고 적용하면 (규칙 5) 아무것도 — source가 어디 있는지도 — 묻지 않습니다: source repo는 처음 필요할 때 sidecar의 하위 폴더로 만들거나 clone합니다. 처음 만들거나 clone하기 전에, 사용자가 다른 폴더에 이미 source를 갖고 있는지 확인합니다 (요청에서, 아니면 그 시점에 물어서); 갖고 있다면 두 번째 clone을 만들지 않고 반드시 묻는 경우 (규칙 4)로 갑니다. 요청에서 source가 이미 다른 local path에 있다는 것이 드러나면 처음부터 반드시 묻는 경우입니다.
 
 **Workspace 접근 경고**:
 
 - Antigravity IDE나 GitHub Copilot 같은 workspace-limited agent는 열린 workspace 밖 path에 접근하지 못할 수 있습니다. source project가 밖에 있으면 사용자가 workspace 아래로 옮기거나 link해야 한다고 안내합니다.
 - Claude Code와 Codex는 외부 경로 접근이 가능할 수 있지만, 사용 전 실제 read/write access를 확인해야 합니다.
 
-**Residency 형태**:
+**배치** (물리적 놓임):
 
-| Shape | 언제 사용 | `<scope-root>` |
+| 배치 | 모양 | `.gitignore` | 장점 / 비용 |
+| --- | --- | --- | --- |
+| **배치 A — sidecar-root (권장)** | sidecar repo가 최상위 폴더이고, source repo와 그 worktree는 하위 폴더. 에이전트는 sidecar 폴더에서 켭니다. | 각 source 하위 폴더를 sidecar의 root `.gitignore`에 등록 (아래 배치 A source guard). | source가 열린 폴더 안에 있으므로 workspace-limited harness에서도 동작. **비용**: sidecar의 `git worktree`는 그 안에 중첩된 source repo를 담지 않음 (Superscalar.md § 3, "Nested independent-repo limitation") → 병렬 lane은 각 source repo 자신의 `git worktree add`를 쓰고, 그 worktree는 sidecar 안 ignore된 폴더(예: `wt/`)에 둡니다. |
+| **배치 B — sibling** | 이 project 전용인 repo가 아닌 평범한 상위 폴더 — *project 폴더* — 아래에 sidecar와 source repo가 나란히. 에이전트는 sidecar 폴더에서 켭니다. | 필요 없음. | `.gitignore` 등록이 없고, 모든 source repo가 최상위 repo로 남음. **제약**: source가 열린 workspace 밖에 있음 — workspace-limited harness는 접근 불가 (위 경고), 다른 harness도 외부 경로 접근 권한 확인 필요. |
+| **배치 C — in-source (비권장)** | agent docs가 source repo 자체 안에 있음. | — | 따로 준비할 것이 없음. 문서 이력과 source 이력이 한 repo에서 섞이고, source가 공개면 private note가 샘 (원칙 10). source가 public/collaboration-owned이면 선택지로 내지 않음. |
+
+**범위** (agent docs 안, 배치와 독립):
+
+| 범위 | 언제 사용 | `<scope-root>` |
 | --- | --- | --- |
-| Flat default | 하나의 project; agent docs가 source repo 또는 단일 sidecar repo 안에 있음. | `.agent/` |
-| Agent-docs sidecar | source repo가 public/collaboration-owned이거나 private agent docs를 담으면 안 됨. | `.agent/` + `source-map.md` |
+| 단일 project | 하나의 project. | `.agent/` (배치 A·B면 `source-map.md`를 항상 추가) |
 | Multi-project orchestration | 하나의 agent-docs repo가 여러 독립 project repo를 운영 (FE/BE role보다 상위). | `.agent/<unit-project-name>/` |
 | Upstream split | 개발자가 upstream을 운영/수정 가능하고 upstream-bound 변경이 여기서 먼저 구현됨. | 기본 `<scope-root>/project/` + `<scope-root>/upstream/` |
 
+배치와 범위는 자유롭게 조합됩니다: 배치 A + multi-project = sidecar 하나 아래 ignore된 하위 폴더로 source repo 여러 개; 배치 B + multi-project = 같은 상위 폴더 아래 sidecar 하나와 source repo 여러 개가 나란히.
+
+**sidecar 표지**: 배치 A와 B의 sidecar는 항상 `<scope-root>/source-map.md` (보통 `.agent/source-map.md`)를 둡니다. source repo가 어디에 있는지 적는 파일이고, 배치 A·B의 sidecar를 배치 C repo와 가르는 양성 표지입니다. 「agent docs」는 `.agent/` 폴더나 `AGENTS.md`를 뜻합니다; `CLAUDE.md`만 있으면 치지 않습니다 (harness 초기화 파일인 경우가 많음; 마이그레이션은 규칙 파일을 더 넓게 읽음 — 아래 규칙 2). 폴더는 이렇게 읽습니다:
+
+- **배치 A** — agent docs와 sidecar 표지가 있는 git root이고, 바로 아래 하위 폴더 중 git root이면서 그 폴더가 무시하는 것이 하나 이상 (`.gitignore` — `/*`와 `!` 재포함 같은 허용 목록식 포함 — 또는 `.git/info/exclude`).
+- **배치 B** — git이 아닌 평범한 폴더 아래 git root가 둘 이상이고, 그중 하나에 agent docs와 sidecar 표지가 있음; 나머지는 sidecar를 가리키는 브릿지 파일만 있어도 됨. 그 평범한 폴더가 project 폴더이고, 표지가 있는 git root가 sidecar입니다. B sidecar를 혼자 보면 배치 C처럼 보이므로 project 폴더에서 판정합니다.
+- **배치 C** — agent docs가 있고 sidecar 표지가 없는 git root. repo 여러 개를 담아 둔 평범한 개발 폴더는 배치 B가 아닙니다.
+- 그 밖은 불분명하거나 배치 없음.
+
+배치 C repo에 `source-map.md`가 있으면 — 예전 project가 남긴 것이든, docs가 여러 source repo를 가리켜서 Adoption Catalog 행 H로 둔 것이든 — 그 repo는 C가 아니라 unclear로 읽힙니다 (unclear인 형제가 있으면 관성 없음). `/egsidecar`, eg-migration, eg-upgrade는 unclear를 만나면 `AGENTS.md`나 `<scope-root>/README.md`에 기록된 배치를 읽고, 기록이 없으면 묻습니다; unclear를 C로 치지 않습니다.
+
+**표지 이전의 sidecar**: v2.8.0 이전 시드는 `source-map.md` 없는 sidecar를 허용했기 때문에, 그런 sidecar는 배치 C로 읽힙니다. C 판정의 근거에 무시된 하위 git root, 옆에 있는 source repo, 또는 예전 "agent-docs sidecar" residency 줄이 보이면 그런 sidecar일 수 있습니다 (kit 스캐너는 첫 경우에 "possibly a pre-marker sidecar"를 덧붙입니다). 사용자에게 확인하고, 맞으면 `<scope-root>/source-map.md`를 쓰고 배치 (A 또는 B)를 기록합니다 — 아무것도 옮기지 않고, `/egsidecar`도 권하지 않습니다.
+
 upstream split이 적용되면 upstream folder 기본 이름은 `upstream/`입니다. 사용자가 명시적으로 이름을 주면 (`estreui`, `payments-sdk`, `internal-platform` 등) 그 이름을 사용합니다.
 
-사용자가 source project folder가 현재 workspace 안에 준비되었다고 하면, 폴더 존재를 확인합니다. 그 폴더가 agent-docs repo에 commit되면 안 되는 별도 source repo 또는 linked project folder라면 root `.gitignore`에 root-relative path를 자동 추가합니다. 추측 경로를 추가하지 않고, 중복 entry도 추가하지 않습니다. submodule/gitlink로 추적하려는 폴더라면 ignore하지 않습니다.
+**배치 A source guard**: 배치 A에서 source repo 폴더(또는 source worktree 폴더)가 sidecar 안에 있으면, 폴더 존재를 확인한 뒤 sidecar의 root `.gitignore`에 root-relative path를 자동 추가합니다. 추측 경로를 추가하지 않고, 중복 entry도 추가하지 않습니다. submodule/gitlink로 추적하려는 폴더라면 ignore하지 않습니다.
 
-선택한 residency는 Phase 7에서 `AGENTS.md`와 `<scope-root>/README.md`에 기록합니다.
+**배치 고르기** — 어떤 규칙이 정하기 전에 필터 둘을 먼저 적용합니다:
+
+- **harness 필터** — workspace-limited harness면 배치 B를 뺍니다: source가 열린 폴더 밖에 놓이기 때문입니다.
+- **공개 source 필터** — source가 public/collaboration-owned이면 배치 C를 뺍니다.
+
+그다음 아래 규칙을 순서대로 보고, 필터가 남긴 배치 안에서 처음 해당하는 것에서 멈춥니다. 필터는 규칙을 건너뛰게 하지 않습니다: 배치 A만 남아도 규칙 1–4를 먼저 보고, 「A만 남음」 지름길 자체는 규칙 5에 속합니다. 무엇을 근거로 골랐는지는 항상 한 줄로 알립니다: 묻지 않고 적용한다는 것은 묻지 않는다는 뜻이지 말하지 않는다는 뜻이 아닙니다.
+
+1. **사용자가 이미 말함** — 요청, 이전 답 (배치 질문의 source 위치 줄 포함), 또는 `AGENTS.md`나 `<scope-root>/README.md`에 기록된 배치 → 그대로. 사용자가 말한 배치를 필터가 뺐다면 조용히 적용하지 않고, 이유를 말하고 한 번 묻습니다. 스캔이 기록된 배치와 어긋나도 기록이 정하지만, 둘 다 말하고 폴더를 옮기기 전에 묻습니다.
+2. **현재 폴더 자체의 관성** — 이미 배치 A, B, C 중 하나로 굳은 기존 project(마이그레이션)는 그 배치를 유지합니다 — 필터가 뺄 배치여도 마찬가지이고, 마이그레이션 중에는 폴더를 옮기지 않습니다 (폴더 이동은 비싼 되돌리기). 이 규칙과 마이그레이션에서는 어떤 종류든 agent 규칙 파일 — `CLAUDE.md`, `AGENTS.md`, `.agent/`, 다른 도구의 규칙 파일 — 을 담은 source repo를 배치 C로 칩니다; 위의 좁은 agent docs 정의 (`CLAUDE.md`만 있으면 치지 않음)는 폴더 판정과 형제 관성에만 씁니다. 배치 C라면 마이그레이션이 끝난 뒤 `/egsidecar`로 A나 B로 바꿀 수 있다고 한 번만 알립니다 (필터 사유가 있으면 함께) — 사용자가 표지 이전의 sidecar라고 확인했다면 알리지 않습니다 (위). 거절하거나 미룬 전환은 `<scope-root>/PM/NNN_seed_migration_triggers.md`에 행으로 남깁니다.
+3. **이 PC 작업 폴더들의 관성** — 작업 폴더의 부모 폴더 한 단계 아래 형제 폴더를 구조 표지만 봅니다 (아래 탐색 범위). agent docs가 있는 형제 project가 **2개 이상**이고 **모두** 같은 배치면 묻지 않고 그 배치를 적용하고, 근거가 된 폴더 수와 함께 알립니다. 배치가 섞여 있으면 관성 없음. 표지 이전의 sidecar일 수 있는 C 형제 (agent docs와 무시된 하위 git root, 표지 없음)는 unclear로 쳐서 C 관성에 넣지 않습니다. 그 배치가 필터가 뺀 것이면 관성 없음으로 봅니다. 반드시 묻는 경우 (규칙 4)에는 관성 배치를 조용히 적용하지 않고 그 한 번의 질문에서 권장안으로 씁니다.
+   - **새 폴더에서의 관성 B**: 형제 폴더들이 배치 B의 project 폴더이므로, 작업 폴더가 이 project의 project 폴더 (repo가 아닌 평범한 폴더)가 됩니다. sidecar는 그 하위 폴더로 만들고 source repo는 sidecar 옆에 둡니다. Phase 7은 sidecar 안에 scaffold하고, 배치 B는 sidecar에서 에이전트를 켜므로 그 뒤 sidecar에서 에이전트를 다시 켜라고 안내합니다.
+4. **반드시 묻는 경우 (조용히 적용하지 않음)** — 옮겨지거나 감싸질 폴더를 밝히고 한 번 묻습니다:
+   - 이력은 있지만 agent docs가 없는 기존 source repo 안에서 부트스트랩: 배치 A나 B는 그 폴더를 옮기거나 감쌉니다 (배치 C는 제자리).
+   - source가 이미 다른 local path에 있음: 배치 B 모양이 이미 있고, 배치 A는 source를 옮기거나 다시 clone합니다.
+   - 필터가 배치 A만 남겼다면, 감싸지거나 옮겨질 폴더를 밝히고 배치 A로 해도 되는지 확인을 받습니다.
+5. **그 밖** (빈 폴더, 새 project):
+   - 필터가 배치 A만 남김 → 묻지 않고 적용하고 알립니다. 이 지름길은 이 규칙에만 속합니다: 규칙 2 (마이그레이션은 배치 유지)와 규칙 4 (반드시 묻는 경우는 그래도 물음)를 넘어서지 않습니다.
+   - 사용자가 선택을 맡김 ("알아서", "빨리", "기본값으로") 또는 Minimal bootstrap을 골랐고 모호한 점이 없음 → **배치 A를 묻지 않고 적용**하고 알립니다; Phase 7이 무언가를 scaffold하기 전까지 사용자는 바꿀 수 있습니다.
+   - 그 외 → **한 번 묻기** (아래). "잘 모르겠음"이나 "건너뛰기" → 배치 A, 알림.
+
+**배치 질문** — Hyperbrief §5.6.9 형식으로 제시합니다: 쉬운 말 (기술 용어는 위 표에만), 선택지마다 득실, 권장안, "더 쉽게 설명해줘" 대체 경로. 필터가 남긴 선택지만 보여 줍니다. 이 표준이 기본값을 두지 않는 질문 — 표시된 선택지가 없고 "건너뛰기"가 아무것도 고르지 않는 질문 — 과 달리, 이 질문은 권장안과 기본값이 있습니다:
+
+> 에이전트가 쓰는 메모 (규칙·계획·기록)를 코드와 비교해 어디에 둘까요?
+>
+> 1. **메모 폴더를 따로 두고 그 안에 코드 폴더를 넣기 (권장 — 배치 A)** — + 폴더 하나만 여는 도구에서도 동작하고, 개인 메모가 코드의 변경 기록에 들어가지 않아요. − 여러 작업을 나란히 돌리려고 코드 사본을 여럿 둘 때 준비가 한 단계 더 필요해요.
+> 2. **메모 폴더를 코드 폴더 옆에 두기 (배치 B)** — + 코드 폴더를 지금 그대로 둬요. − 폴더 하나만 여는 도구에서는 코드가 보이지 않아요.
+> 3. **코드 폴더 안에 메모 두기 (권장하지 않음 — 배치 C)** — + 따로 준비할 것이 없어요. − 메모와 코드 변경이 한 기록에 섞이고, 코드를 볼 수 있는 사람은 메모도 볼 수 있어요 (코드가 공개면 고르지 않아요).
+>
+> 코드가 이미 있나요? 아직 없음 / 이 컴퓨터의 다른 폴더에 있음 / 온라인에만 있음.
+>
+> 건너뛰거나 잘 모르겠으면 1로 할게요. 더 쉬운 설명이 필요하면 "더 쉽게 설명해줘"라고 말씀하세요.
+
+source 위치 줄은 폴더가 비어 있거나 시드만 있고 source 위치를 아직 모를 때만 묻습니다; 같은 질문의 일부이지 두 번째 질문이 아닙니다. 코드가 이 컴퓨터의 다른 폴더에 있으면 선택지 2는 그 자리에 두고, 선택지 1은 확인을 받은 뒤에만 메모 폴더 안으로 옮기거나 다시 clone합니다.
+
+**관성 탐색 범위** (규칙 3):
+
+- **어디**: 작업 폴더의 부모 폴더 바로 아래 형제 폴더만 — 재귀 없음 — 또는 사용자가 지목한 경로. 작업 폴더가 project 폴더 안에 있으면 (부모가 이미 이 project의 source repo를 담고 있으면) 그 형제는 다른 project가 아니라 이 project 자신의 repo이므로, 한 단계 위 — project 폴더의 형제 — 를 봅니다.
+- **읽는 것**: 폴더가 git root인지 (`.git` 존재); `.agent/`나 `AGENTS.md`가 있는지와 `.agent/` 아래 sidecar 표지 `source-map.md`가 있는지 (존재 여부만); 바로 아래 하위 폴더가 git root인지; 그 하위 폴더 이름을 그 폴더의 `.gitignore`나 `.git/info/exclude`가 무시하는지 (이름에 대한 패턴 대조만).
+- **읽지 않는 것**: 파일 내용 (그 이름 대조 외), source code, 이력, remote URL.
+- **제외**: 남의 project — 사용자가 자기 것이 아니라고 하거나 공유받은 폴더.
+- **보고**: 무엇을 봤는지 — 폴더 수와 판정 — 를 말합니다.
+- **선택적 기계화**: EG kit가 읽기 전용 helper `plugins/estregenesis/scripts/layout-scan.cjs`를 함께 제공합니다. 이 범위를 그대로 적용해 폴더별 판정 — 배치 A, B, C, unclear, none — 과 근거를 JSON이나 텍스트 (`--text`)로 출력합니다. 부모 폴더를 읽을 수 없는 harness는 규칙 3을 건너뜁니다.
+
+**나중에 바꾸기**: 기존 배치 C project는 kit skill `/egsidecar`로 배치 A나 B로 바꿀 수 있습니다 (드라이런 계획 먼저, 변경 전 백업, source 이력은 고쳐 쓰지 않음, 파괴적·외부 단계는 하나씩 확인; sidecar 표지 `source-map.md`를 씀). 마이그레이션은 스스로 폴더를 옮기지 않으며, 거절한 전환은 `<scope-root>/PM/NNN_seed_migration_triggers.md`에 기록합니다.
+
+선택한 배치, 범위, 한 줄 근거는 Phase 7에서 `AGENTS.md`와 `<scope-root>/README.md`에 기록합니다.
 
 ---
 
 ## Phase 3 — 문서 관리 구조 결정
 
-이 프로젝트의 문서는 **3계층 분리**를 기본으로 합니다. 아래 tree는 flat default입니다. Phase 2.5에서 sidecar, multi-project, upstream split을 골랐다면 `.agent/` 내용은 선택된 `<scope-root>` 아래에 mount합니다.
+이 프로젝트의 문서는 **3계층 분리**를 기본으로 합니다. 아래 tree는 단일 project 범위로, agent docs를 담는 repo(배치 A·B면 sidecar, 배치 C면 source repo)의 root에 `.agent/`가 있는 모양입니다. Phase 2.5에서 multi-project나 upstream split 범위를 골랐다면 `.agent/` 내용은 선택된 `<scope-root>` 아래에 mount합니다.
 
 ```
 프로젝트 루트/
@@ -372,7 +438,7 @@ Phase 7 Step A에서 생성할 파일 목록. 각 파일의 템플릿은 **§ �
 - [ ] `AGENTS.md` — 공용 SSoT (Phase 1~5 결정 사항 전부 반영)
 - [ ] `README.md` — 프로젝트 첫인상
 - [ ] `.gitignore` — Common 블록 + Phase 2 스택 행 + 시드 산출물 블록 (§ 파일 템플릿 참조)
-- [ ] agent-docs sidecar repo이고 source folder가 root 아래에 놓이거나 link된 경우: 사용자가 특정한 폴더가 존재하고 submodule/gitlink가 아님을 확인한 뒤 `.gitignore`에 추가.
+- [ ] Phase 2.5에서 배치 A (sidecar-root)를 골랐고 source repo 폴더나 source worktree 폴더가 sidecar root 아래에 놓이거나 link된 경우: 사용자가 특정한 폴더가 존재하고 submodule/gitlink가 아님을 확인한 뒤 `.gitignore`에 추가 (추측 경로·중복 entry 금지). 배치 B·C는 source entry를 추가하지 않음.
 
 ### AI 서비스 브릿지 (Phase 4에서 선택된 것만)
 - [ ] `CLAUDE.md` (Claude Code)
@@ -387,10 +453,10 @@ Phase 7 Step A에서 생성할 파일 목록. 각 파일의 템플릿은 **§ �
 - [ ] `.rules` (Zed / 범용 폴백)
 
 ### 에이전트 워크스페이스 (`<scope-root>`)
-- [ ] `<scope-root>/README.md` — repo residency와 read-order 기록
+- [ ] `<scope-root>/README.md` — repo residency (배치 A/B/C + 범위 + 배치 선택의 한 줄 근거)와 read-order 기록
 - [ ] `<scope-root>/rules.md`
 - [ ] `<scope-root>/architecture.md`
-- [ ] `<scope-root>/source-map.md` (agent docs가 source repo 밖에 있거나 orchestration이 source repo들을 가리킬 때)
+- [ ] `<scope-root>/source-map.md` (배치 A·B면 항상 — sidecar 표지; orchestration이 source repo들을 가리킬 때도)
 - [ ] `<scope-root>/public-boundary.md` 또는 `<scope-root>/style-guide.md` (source가 public/collaborative이거나 docs가 public 승격될 수 있을 때)
 - [ ] `<scope-root>/project/upstream-vs-local.md` (upstream split 적용 시)
 - [ ] `<scope-root>/_coordination/README.md`
@@ -450,7 +516,7 @@ Phase 7 Step A에서 생성할 파일 목록. 각 파일의 템플릿은 **§ �
 
 ## 1. 프로젝트 컨텍스트 파일 (읽기 순서)
 
-에이전트 워크스페이스 root: `[Phase 2.5 <scope-root>, 기본 .agent/]`
+에이전트 워크스페이스 root: `[Phase 2.5 <scope-root>, 기본 .agent/]` · 배치: `[Phase 2.5 배치 A / B / C]`
 
 1. `AGENTS.md` — 이 파일
 2. `<scope-root>/rules.md` — 작업 규칙 상세
@@ -1321,6 +1387,8 @@ Phase 7까지 완료되면 다음 메시지로 세션 마무리:
 
 아직 권고는 하지 말 것 — 인벤토리만.
 
+인벤토리에 현재 배치 (Phase 2.5 배치 A/B/C)를 포함. 마이그레이션은 그 배치를 유지하고 폴더를 옮기지 않음. 표지 이전의 sidecar일 수 있는 C 판정은 먼저 확인 (Phase 2.5). 배치 C라면 마이그레이션이 끝난 뒤 `/egsidecar`로 배치 A나 B로 바꿀 수 있다고 한 번만 알리고, 거절한 전환은 `<scope-root>/PM/NNN_seed_migration_triggers.md`에 기록.
+
 **Step 2 — 공통 콘텐츠 추출**. 기존 브릿지 파일 각각에서 **서비스 중립적인** 언어·커밋·git·문서 규칙을 뽑아냄. 이게 `AGENTS.md` 본문. 서비스 특화(Claude Skill 참조·Cursor MDC frontmatter·Windsurf 전용 규칙·Copilot 코드 리뷰 스타일 힌트)는 해당 브릿지에 유지.
 
 **Step 3 — `AGENTS.md` 를 새 SSoT 로 생성**. § 파일 템플릿의 AGENTS.md 템플릿 사용. 추출 공통 콘텐츠 + 프로젝트별 맥락(스택·디렉토리 맵·역할). 항상 있어야 할 핵심 섹션:
@@ -1427,7 +1495,8 @@ Phase 7까지 완료되면 다음 메시지로 세션 마무리:
 | 운영 규율 §13.x 포인터화 (§ Constellation 의 인라인 본문 → `Constellation.md` SSoT 포인터; 시드는 invariant 어휘 + 1줄 요지만: §13.11 emission · §13.13 ack 계층 · §13.16.6 턴 종료 ritual 6요소 · §13.17 구조화 프롬프트 금지 · §13.19 deadlock · §13.20 blocker · §13.21 fresh-context defer) + provenance/verbatim redaction (msgId · Delegate seq · 정책 # · commit hash 직인용 제거) + § EG 모듈 레지스트리 (5종 모듈 1-테이블: 카테고리 / 채택 트리거 / 본문 raw URL / 플러그인 / 버전 위치) | v2.5.0 |
 | 레지스트리 7종 — Corporate 행 추가 (역할 기반 에이전트 조직 모듈) | v2.6.0 |
 | 모드 R (수용) — 요청 없이 표준만 건네받았을 때의 계약 (수용 = 설치이지 생산 아님 · 순수 규율만 기본 탑재 · 처신이 인프라보다 먼저) | v2.6.1 |
-| 하네스 티어 (seed / lean / active / resident) — § EG 모듈 레지스트리 의 채택 트리거를 재는 기계. 기본 `lean`, Phase 0 에서 묻지 않고 파생, 진행 중 전환 가능 (에이전트는 내릴 수만 · 올리는 건 운영자), 바닥은 티어와 무관 | v2.7.0 |
+| 하네스 티어 (seed / lean / active / resident) — § EG 모듈 레지스트리 의 채택 트리거를 재는 기계. 기본 `lean`, Phase 0 에서 묻지 않고 파생, 진행 중 전환 가능 (에이전트는 내릴 수만 · 올리는 건 사람이 정함), 바닥은 티어와 무관 | v2.7.0 |
+| Phase 2.5 배치 축을 범위에서 분리 — 배치 A sidecar-root (권장) / B sibling / C in-source (비권장), multi-project / upstream split 범위와 독립; 순서 있는 배치 판단 정책 (harness·공개 source 필터 먼저, 그다음 사용자가 말함 → 현재 폴더 관성 → 같은 PC 형제 폴더 관성 → 반드시 묻는 경우 → 그 밖엔 묻지 않고 배치 A 또는 한 번 묻기) + 한 줄 근거 공지; 빈 폴더 질문을 배치 질문 하나에 합침; 배치 A·B의 sidecar 표지 `<scope-root>/source-map.md`, agent docs = `.agent/` 또는 `AGENTS.md`; 관성 탐색 범위 (부모 폴더 한 단계 · 구조 표지만) + 선택적 읽기 전용 `layout-scan.cjs`; 배치 A worktree 비용; `.gitignore` source guard를 배치 A에 귀속; 나중의 C → A/B 전환은 `/egsidecar` (Adoption Catalog 행 V) | v2.8.0 |
 
 필터링된 diff 를 번호 메뉴로 제시:
 
@@ -1494,9 +1563,9 @@ Phase 7까지 완료되면 다음 메시지로 세션 마무리:
 | E | `_questions/` | async Q&A를 durable하게 routing해야 함. | `<scope-root>/_questions/` |
 | F | `rules.md` | AGENTS.md가 너무 커지거나 scope-specific rule이 갈라짐. | `<scope-root>/rules.md` |
 | G | `architecture.md` | scope-specific architecture가 기존 docs를 넘어섬. | `<scope-root>/architecture.md` |
-| H | `source-map.md` | agent docs가 source repo 밖에 있거나 여러 source repo를 가리킴. | `<scope-root>/source-map.md` |
+| H | `source-map.md` | 배치 A·B면 필수 (sidecar 표지); 그 밖엔 agent docs가 여러 source repo를 가리킬 때 — 배치 C repo에서는 이 파일 때문에 스캐너가 unclear를 내므로 배치도 함께 기록 (Phase 2.5, sidecar 표지). | `<scope-root>/source-map.md` |
 | I | `public-boundary.md` / `style-guide.md` | public/collaboration 경계 또는 sanitization 필요. | `<scope-root>/public-boundary.md` |
-| J | `.gitignore` source guard | source folder가 agent-docs repo 아래에 놓이거나 link됨. | root `.gitignore` |
+| J | `.gitignore` source guard | 배치 A — source folder가 sidecar 아래에 놓이거나 link됨. | root `.gitignore` |
 | K | Multi-project folders | 하나의 agent-docs repo가 여러 독립 project repo를 운영. | `.agent/<unit-project-name>/` |
 | L | Upstream split | upstream-bound 변경이 현재 project에서 먼저 구현됨. | `<scope-root>/project/` + `<scope-root>/upstream/` |
 | M | `upstream-vs-local.md` | upstream-bound와 local-only 파일 분류 필요. | `<scope-root>/project/upstream-vs-local.md` |
@@ -1508,6 +1577,7 @@ Phase 7까지 완료되면 다음 메시지로 세션 마무리:
 | S | Bilingual docs parallel | public docs가 여러 working language 필요. | public-facing docs |
 | T | `review/` + `roadmap/` split | finding과 planned improvement가 한 list를 넘어섬. | `<scope-root>/review/`, `<scope-root>/roadmap/` |
 | U | lint indexes spec | Index ↔ file consistency drift에 automation 필요. | repo root 또는 `<scope-root>/lint.mjs` |
+| V | 배치 전환 (배치 C → A 또는 B) | source가 public/collaboration-owned로 바뀜, 문서 commit이 source 이력을 메움, 또는 source repo가 더 합류함. | `/egsidecar` (EG kit skill) |
 
 각 보류 row에는 option, 왜 보류했는지, trigger, adoption work를 기록합니다. trigger가 발화하면 작업을 수행하고 row를 DONE 표시합니다. catalog는 메뉴이지 체크리스트가 아닙니다.
 
@@ -1528,7 +1598,7 @@ Phase 7까지 완료되면 다음 메시지로 세션 마무리:
 
 전환 규칙 둘 (불변):
 
-- **에이전트는 내릴 수만 있고, 올리는 건 운영자.** 내리는 건 운영자의 예산을 아끼고 올리는 건 씀 — 브리핑의 심층 티어가 요청으로만 닿는 것과 같은 원리 (누가 값을 치르나). 에이전트는 「올려야 한다」고 *말할* 수는 있음.
+- **에이전트는 내릴 수만 있고, 올리는 건 사람이 정함.** 내리는 건 사용자의 예산을 아끼고 올리는 건 씀 — 브리핑의 심층 티어가 요청으로만 닿는 것과 같은 원리 (누가 값을 치르나). 에이전트는 「올려야 한다」고 *말할* 수는 있음.
 - **바닥은 티어를 따라 내려가지 않음.** 자율 실행 규칙과 손실 / 외부 발행 게이트는 티어와 무관. 티어를 내리는 건 «덜 읽고 덜 끼어드는» 것이지 «덜 조심하는» 것이 아님.
 
 | 모듈 | 카테고리 (1줄) | 채택 트리거 | 본문 | 플러그인 |
