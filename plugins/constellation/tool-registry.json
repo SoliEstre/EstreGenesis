@@ -4,14 +4,20 @@
     "여기 등재는 «언급»이지 «추천»이 아니에요 — 확인된 사실(confirmedFor)과 확인 못 한 것(unconfirmed)과 주의(caveats)를 나란히 실어요. 더 나은 구현이 나오면 행을 갈아치우는 게 예정된 수명이에요(deprecation 일급).",
     "행 규율은 model-registry 와 같아요: confirmedBy 없는 행 금지, revisit.date 경과 = 알림, +45일 = FAIL. 확인은 1차 출처(저장소·공식 문서) 실측으로만."
   ],
-  "asOf": "2026-08-02",
+  "asOf": "2026-12-17",
   "revisit": {
-    "date": "2026-10-31",
+    "date": "2027-03-17",
     "watchlist": [
-      "제공업체 native 흡수 — 장기 메모리는 이미 진행(Claude Code auto memory 기본 ON · API memory tool GA · Codex memories); 코드 인덱싱은 Anthropic 이 의도적 no-index 방침이라 서드파티 공간이 남지만 방침 자체가 신호",
-      "SCIP 독립 거버넌스 전환(2026-03) 이후 코드 그래프 층의 프로토콜 표준화 진행",
-      "순위 급변 상시 — GitNexus 가 2개월에 1.2k→42k★; 재조사 때 카테고리 선두를 처음부터 다시 재기",
-      "gbrain 조직 이관 여부(현재 개인 계정) · graphify 라이선스 재조정 후속(BSL/SSPL 류 전환 조짐)"
+      "제공업체 native 흡수(장기 메모리) — Claude Code auto memory 는 로컬 세션 기본 ON·자체 호스팅 환경 기본 OFF, 2.1.348(2026-12-15)부터 MEMORY.md 를 반드시 따를 지시로 제시하지 않음(엄격한 규칙은 CLAUDE.md) · API memory tool(memory_20250818)은 beta 헤더 없이 사용 · Managed Agents Dreams 연구 프리뷰 · Claude Code Projects 공유 메모리는 프로젝트 단위 공개 베타 · Codex memories 기본 OFF(팀 공유 서술 없음) · Gemini CLI auto memory 실험·기본 OFF·승인 inbox. 피어별 판단 기록·보정·격리는 조사한 제공업체 문서에서 미발견",
+      "제공업체 native 흡수(코드 인덱싱) — Anthropic 은 의도적 no-index(2026-05-14 공식 글) + 공식 가이드가 «기존 코드 검색/RAG 인덱스는 MCP 로 노출» 을 안내 + LSP 코드 인텔리전스 플러그인이 세션 로컬 정의·참조 항해를 흡수 · Codex 인덱스 제안 이슈(openai/codex#5181) open·메인테이너 댓글 없음 · Antigravity CLI `/codesearch` 제거 · Cursor 문서가 Grok Build(docs.grok.com)로 이동, Instant Grep 은 기계 로컬 인덱스(경로·코드 미업로드). 허브 공유 인덱스·문서+코드 지식그래프는 조사한 제공업체 문서에서 미발견",
+      "제품 개명·교체 — Gemini CLI 는 무료·Google One 사용자에 한해 2026-06-18 Antigravity CLI 로 교체, Cursor 문서는 Grok Build 로 이동. 행이 제품 이름에 묶이지 않게 문서 URL 을 매번 재확인",
+      "SCIP — 2026-03-25 독립 프로젝트로 이관(scip-code 조직, Apache-2.0, v0.10.0 2026-09-03). Sponsor-Led 모델 — 일반 위원은 CSC 3분의 2 투표로 선출하고, 후원사(Sourcegraph)는 자사 인원을 언제든 위원으로 임명할 수 있음. MCP 2026-07-28 명세 개요 페이지에 코드 그래프 스키마 없음(하위 페이지 전수 미확인)",
+      "순위 급변 상시 — 2026-12-17 기준 graphify 162k · codegraph 80k · codebase-memory-mcp 50k · GitNexus 49k★. GitNexus(2025-08 생성)만 1년을 넘겼고 나머지는 2026년 생성; 별은 채택 신호로 오염돼 있으니 재조사 때 카테고리 선두를 처음부터 다시 재기",
+      "graphify open core 경계(OSS CLI ↔ 호스팅·Enterprise) — 공식 문서가 공유 배치를 CLI 용도에서 빼고 Enterprise 로 지정, README 의 로컬 서버 안내는 stdio. 자가 HTTP 서빙 코드(serve.py) 유지 여부와 경계 이동 관찰(라이선스는 2026-07-22 재라이선스 이후 변경 없음)",
+      "허용 라이선스의 허브 공유 서빙 — 이 레지스트리 행 가운데 원격(네트워크) 다중 클라이언트 MCP 서빙을 1차 문서로 확인한 건 GitNexus(비상업 라이선스) 하나. 행 밖 gortex(Apache-2.0)가 같은 형태(데몬의 HTTP `/mcp`, 비로컬 바인드에 토큰 필수, docs/server.md 2026-12-17)를 문서화하고 있어 행 승격 여부를 검토. codegraph·codebase-memory-mcp 의 원격 서빙 추가 여부도 관찰",
+      "gbrain — 개인 계정 유지(2026-12-17 확인, 조직 이관 없음). 이관·재라이선스와 안정 채널 호환 약속(2026-11-16~)의 실효, 문서상 멤버·페이지 단위 격리의 실제 강제 강도",
+      "판단 기억 인접 — hindsight(MIT, 조직 계정, bank 단위 기억·bank 별 MCP; holder 별 입장·보정 구조는 README 에서 미발견) · honcho(AGPL-3.0, peer 중심 모델, 자체 호스팅 인증 기본 꺼짐)가 판단 기록 1급 구조를 갖추는지",
+      "인접 도구 재라이선스 — Serena 가 2026-09-06 MIT 에서 구성요소별(앱 GPL-3.0-or-later · SolidLSP MIT)로 전환. 이 지형의 허용 라이선스는 고정값이 아님"
     ]
   },
   "categories": [
@@ -22,20 +28,50 @@
         {
           "name": "graphify",
           "repo": "https://github.com/Graphify-Labs/graphify",
-          "confirmedBy": "https://github.com/Graphify-Labs/graphify (README v8 브랜치 — main 은 낡은 판이니 default branch 로 읽을 것)",
-          "asOf": "2026-08-02",
-          "license": "Apache-2.0 (MIT 에서 재라이선스 이력 — NOTICE 명시)",
+          "confirmedBy": "https://github.com/Graphify-Labs/graphify (README·NOTICE·BENCHMARKS.md, 기본 브랜치 v8) · https://docs.graphify.com/llms.txt (공유 배치 범위) · https://docs.graphify.com/cookbooks/shared-team-graph (팀 공유 경로) · https://graphify.com (open core·후원 표기)",
+          "asOf": "2026-12-17",
+          "license": "Apache-2.0 (MIT 에서 재라이선스 이력 — NOTICE 명시; 2026-07-22 재라이선스 이후 변경 없음)",
           "confirmedFor": [
-            "일반 스코프 — 코드(36 tree-sitter 문법)+Markdown+PDF+이미지+전사+SQL 스키마 인제스트 (코드는 로컬 AST, LLM 크레딧 0)",
-            "공유 HTTP 배치 공식 1급 — MCP Streamable HTTP + Bearer/X-API-Key 인증, «single shared process can serve the graph for the whole team»",
-            "벤치마크 재현 요건 구비(공개 하네스·커맨드·지출 원장) — 단 자가보고, 독립 재현 미확인, 코드 채점 n=6"
+            "일반 스코프 — 코드(tree-sitter AST, README 표기 약 40개 언어)+Markdown+PDF+이미지+전사+SQL 스키마 인제스트; 코드는 로컬 AST 로 LLM 호출 0, 문서·미디어 의미 패스만 백엔드 호출",
+            "팀 공유 공식 경로 — graph.json 커밋 + merge driver 등록(공식 cookbook), 또는 호스팅 제품·Enterprise 사설 배치",
+            "활발한 릴리스 — v0.9.130 (2026-12-13), 최근 약 2일 간격",
+            "벤치마크 재현 요건 구비(공개 하네스·재현 커맨드·지출 원장) — 단 자가보고, 독립 재현 미확인, 코드 채점 n=6"
           ],
-          "unconfirmed": [],
+          "unconfirmed": [
+            "OSS 경로의 허브 중앙 서빙(1프로세스 다중 클라이언트) 지원 — serve.py 에 MCP Streamable HTTP + Bearer/X-API-Key 코드와 «single shared process» docstring 은 있으나 공식 문서상 지원 대상이 아님"
+          ],
           "caveats": [
-            "Windows 결함 군집 open — 경로 처리·PowerShell 5.1 인용·인터프리터 감지·watch 타임아웃·UNC (Windows 워크스페이스는 파일럿 최악의 첫 환경)",
-            "증분 갱신 신선도 결함 군집 — ghost 노드 잔존·전체 재추출·stale 산출물 우선 (SSoT 신선도 요구와 직접 충돌)",
-            ".gitignore 조상 규칙이 중첩 파일을 삼키는 조용한 데이터 유실 이슈 보고",
-            "팀 2명 + 단일 통제 주체의 재라이선스 실행력(이미 1회) — 상용(YC S26) 분리선은 현재 «always-on 호스팅 vs 온디맨드 OSS»"
+            "공식 문서가 공유 private 배치를 CLI 용도에서 빼고 Enterprise 제품으로 지정 — README 가 안내하는 로컬 서버는 stdio(`graphify-mcp`)뿐",
+            "확인된 팀 공유 경로(graph.json 커밋)는 클라이언트마다 writer 가 되는 방식이라 사서 자리(단일 writer, §13.37.1-1·§13.37.2-2)의 모양이 아님",
+            "Windows 결함 군집 open — 제목에 Windows 가 든 오픈 이슈 30건(2026-12-17), 12월에도 신규 접수 (Windows 워크스페이스는 파일럿 최악의 첫 환경)",
+            "증분 갱신 신선도 결함 군집 open — ghost 노드 잔존·stale 산출물 (#1152·#2908·#5607; 전체 재추출 결함은 2026-08-02 확인; SSoT 신선도 요구와 직접 충돌). 별개로 교차 파일 참조의 ghost 중복 노드(추출 정확도, #2363) open",
+            ".gitignore 조상 규칙이 중첩 파일을 삼키는 조용한 데이터 유실 이슈 open (#2358)",
+            "질의 로그 기본 기록 — query·path·explain·MCP query_graph 호출이 `~/.cache/graphify-queries.log` 에 남음(`GRAPHIFY_QUERY_LOG_DISABLE=1` 로 끔). 공유 자리면 모든 피어의 질문 원문이 서버 호스트 한 파일에 그래프 접근 통제 밖에서 모여요(§13.37.2-2) — 자리에선 끄고 쓸 것",
+            "open core(Apache 2.0) + 호스팅 유료 플랜(YC 후원) — 단일 통제 주체의 재라이선스 실행력(이미 1회; 팀 2명은 2026-08-02 확인)"
+          ],
+          "avoidFor": []
+        },
+        {
+          "name": "codebase-memory-mcp",
+          "repo": "https://github.com/DeusData/codebase-memory-mcp",
+          "confirmedBy": "https://github.com/DeusData/codebase-memory-mcp (README·LICENSE)",
+          "asOf": "2026-12-17",
+          "license": "MIT",
+          "confirmedFor": [
+            "코드+문서+인프라 인제스트 — 165개 vendored tree-sitter 문법(문법 디렉터리 기준 집계), Markdown·PDF·Terraform·K8s 포함, MCP 도구 17개",
+            "로컬 인덱싱·질의, 텔레메트리 수집 없음(README 명시)",
+            "로컬 우선 공유 — 계정당 코디네이션 데몬 1개가 로컬 클라이언트를 묶고, 팀 공유는 그래프 스냅샷(graph.db.zst) 커밋 방식(opt-in, 기본 꺼짐)"
+          ],
+          "unconfirmed": [
+            "원격 HTTP + 인증 서빙(허브 중앙 배치) — README 에서 서술을 찾지 못함(부재 증명은 아님)",
+            "증분 갱신 신선도(누락·ghost) 실측 없음 · 인덱스 빌드 시각을 질의 결과에 노출하는지(§13.37.2-3) 미확인"
+          ],
+          "caveats": [
+            "v0.x(최신 v0.13.0, 2026-12-09) · 생성 2026-02-24 — API 안정성 약속 미확인",
+            "설치 기본값이 클라이언트에 훅·지시 파일·스킬을 씀(`--no-hooks` 로 끔), 계정당 코디네이션 데몬은 opt-in 없이 첫 세션이 자동 기동 — 마운트가 부수효과가 되지 않게 끄고 쓸 것(§13.37.2-1)",
+            "파일 워처는 기본으로 git 프로젝트·활성 세션 등록분만 추적 — 그 밖은 마지막 인덱스에 머묾",
+            "확인된 팀 공유 경로(스냅샷 커밋)는 클라이언트마다 writer 가 되는 방식이라 사서 자리(단일 writer, §13.37.1-1·§13.37.2-2)의 모양이 아님",
+            "code-graph 자리와 «tree-sitter 그래프 over MCP» 로 겹침 — 문서 인제스트가 있어 사서 자리에 두지만 pick-one 관계는 같음"
           ],
           "avoidFor": []
         }
@@ -48,22 +84,54 @@
         {
           "name": "codegraph",
           "repo": "https://github.com/colbymchenry/codegraph",
-          "confirmedBy": "https://github.com/colbymchenry/codegraph",
-          "asOf": "2026-08-02",
+          "confirmedBy": "https://github.com/colbymchenry/codegraph (README·releases)",
+          "asOf": "2026-12-17",
           "license": "MIT",
           "confirmedFor": [
-            "per-repo 로컬 MCP + OS 파일 워처 자동 싱크 (fail-clean 보강 진행 중 — 과거 6개월 무음-stale 전력 있음)",
-            "20+ 언어, TS/Node 본체 + Rust 파싱 커널(v1.5.0, 2026-07-21) + SQLite FTS5",
+            "per-repo 로컬 MCP + 자동 싱크 — 프로젝트당 공유 백그라운드 데몬(로컬 소켓, MCP writer 프로젝트당 1개) + 파일별 staleness 배너로 낡으면 표시하도록 보강 (v1.6.7, 2026-11-30; 과거 6개월간 조용히 낡던(stale) 전력은 2026-08-02 확인)",
+            "Rust 네이티브 파싱 커널 20개 언어 + 지원 언어 표 30여 개 + SQLite FTS5 (FTS5 는 2026-08-02 확인)",
             "지원 하네스에 Hermes Agent 공식 명시"
           ],
           "unconfirmed": [
-            "허브 중앙 배치(인덱스를 허브에 두고 다중 에이전트 MCP 공유) — per-project 로컬 전제이며 같은 머신 동시 접근도 SQLite 락 이슈 open"
+            "허브 중앙 배치(인덱스를 허브에 두고 다중 에이전트 MCP 공유) — 공유 수단이 로컬 소켓 데몬이고 README 가 WSL2·Windows 경계의 소켓 불안정을 명시, 원격 서빙 서술 없음 (2026-08 근거였던 SQLite 락 이슈 #1325 는 2026-09-27 closed)"
           ],
           "caveats": [
-            "버스팩터 1 — 단독 메인테이너 커밋 93%",
-            "벤치마크(비용 60%↓·토큰 69%↓)는 방법론 공개된 자가보고 — 소형 repo 에선 이득 소멸, 독립 재현 미확인"
+            "공급망 의혹 이슈(#3731, 2026-12-09) open·미결 — 외부 재현 1건은 Linux 에서 이상 없음, Windows 전용 네이티브 코드는 미시험",
+            "버스팩터 1 — 단독 메인테이너 커밋 약 91% (contributors 비익명 합 2,121 중 1,927; 익명 포함 시 89%)",
+            "벤치마크(2026-08 재측정, 7 repo — 호출 88%↓·토큰 62%↓·비용 44%↓)는 방법론 공개된 자가보고, 독립 재현 미확인 — 같은 README 가 멀티턴 상주 retrieval 컨텍스트 약 80% 증가를 스스로 밝힘",
+            "상용 호스팅 제품 early beta 대기자 명단이 README 상단에 — OSS/상용 분리선 초입",
+            "익명 사용 통계 수집 — 설치 시 질문, `CODEGRAPH_TELEMETRY=0`·`DO_NOT_TRACK=1` 로 끔",
+            "Windows 관련 오픈 이슈 — worktree 인덱스 점유(#3662)·워치독 재기동 루프(#3137)·절대경로 file 힌트 불일치(#3782)"
           ],
           "avoidFor": []
+        },
+        {
+          "name": "GitNexus",
+          "repo": "https://github.com/abhigyanpatwari/GitNexus",
+          "confirmedBy": "https://github.com/abhigyanpatwari/GitNexus (LICENSE·README·docs/cli-reference.md)",
+          "asOf": "2026-12-17",
+          "license": "PolyForm Noncommercial 1.0.0 (LICENSE 원문, 2026-02-03 도입 — GitHub API 표기는 NOASSERTION; 허용 범위 밖은 별도 상업 라이선스)",
+          "confirmedFor": [
+            "코드 구조 인덱스 — 심벌·호출·의존·실행 흐름 지식그래프, 호출자·의존 조회(`context`)·변경 영향(`impact`) MCP 도구",
+            "공유 서빙 — `gitnexus mcp --http` 한 프로세스가 다중 클라이언트를 처리하고, 비루프백 바인드는 `--auth-token` 없이는 기동 거부",
+            "`gitnexus serve` 의 `/api/mcp` 경로만 `GITNEXUS_MCP_AUTH_TOKEN` 설정 시 프로토콜층 인증",
+            "인덱스 갱신 MCP 도구(refresh_index)는 기본 비노출, read-only 모드에서 거부"
+          ],
+          "unconfirmed": [
+            "증분 갱신의 신선도(ghost 노드·누락) 실측",
+            "Windows 동작",
+            "공유 서빙 성능 수치의 독립 재현"
+          ],
+          "caveats": [
+            "라이선스가 비상업 — LICENSE 가 허용하는 목적은 비상업 목적·상업적 응용이 예상되지 않는 개인 용도·비영리/교육/공공/정부 기관 사용뿐. 그 밖은 OSS판 상업 라이선스(README Enterprise·License 절) 경로이고, 그와 별도로 관리형 SaaS·자체 호스팅 엔터프라이즈 제품이 있음",
+            "`gitnexus serve`(웹 UI)는 자체 인증이 없다고 문서가 명시 — Origin 없는 요청이 쓰기 경로(`POST /api/analyze`·`DELETE /api/repo`)에 닿고, 공개 origin 설정 시 기동 거부(노출은 프록시 엣지 토큰 경로). 공유 자리 노출은 `mcp --http` + 토큰으로만(§13.37.2-2)",
+            "`analyze` 기본값이 AGENTS.md·CLAUDE.md 둘 다에 관리 블록을 씀(`skipAgentsMd` 로 끔) — 마운트가 부수효과가 되지 않게(§13.37.2-1)",
+            "안정판은 v1.6.12(2026-09-12)이고 이후는 v1.6.13 rc 채널만",
+            "상위 기여자(봇 제외) 2명(823·318 커밋, 다음 136) — 버스팩터 사실상 2, 1위가 저장소 소유 계정이 아님"
+          ],
+          "avoidFor": [
+            "영리 조직의 업무 사용(내부 도구 포함)과 상업적 응용이 예상되는 개인 사용 — 별도 상업 라이선스 없이는 LICENSE 허용 범위 밖"
+          ]
         }
       ]
     },
@@ -74,21 +142,28 @@
         {
           "name": "gbrain",
           "repo": "https://github.com/garrytan/gbrain",
-          "confirmedBy": "https://github.com/garrytan/gbrain",
-          "asOf": "2026-08-02",
+          "confirmedBy": "https://github.com/garrytan/gbrain (README · docs/guides/access-designations.md · docs/architecture/brains-and-sources.md · docs/takes-vs-facts.md · docs/STABILITY.md · rust/docs/store/oauth-clients.md · src/core/cycle.ts, master 브랜치)",
+          "asOf": "2026-12-17",
           "license": "MIT",
           "confirmedFor": [
-            "팀 모드 실재 — OAuth client_credentials + 소스 단위 격리(--source/--federated-read, SQL 레이어 강제)",
-            "화자(holder)별 판단 기록 — takes(입장/베팅/직감+가중치) + calibration_profile 페이즈",
-            "하이브리드 검색(벡터 HNSW+BM25+융합) + dream cycle(18페이즈 야간 통합) 실재"
+            "팀 모드 실재 — OAuth 클라이언트 기본 grant_types `client_credentials` + 소스 단위 격리, (문서상) 그 아래로 멤버 바인딩·페이지 readable_by·폴더 규칙·visibility: private (숨김은 존재하지 않는 페이지와 같은 not_found)",
+            "화자(holder)별 판단 기록 — takes(입장/베팅/직감+가중치) + calibration_profile 페이즈, holder 별 토큰 허용목록(`set-takes-holders`)",
+            "하이브리드 검색은 임베딩 키를 넣을 때(Postgres+pgvector) — 기본은 키 없는 키워드+타입 그래프(HNSW+BM25 융합 서술은 2026-08-02 확인) · dream cycle(코드 ALL_PHASES 기준 30여 개 페이즈 야간 통합) 실재",
+            "안정 채널(2026-10-28 시작) + 2026-11-16 부터 안정판 호환 약속 문서화 — 제거는 공지 후 14일 이상, 그리고 안정판 2회 이상 지난 뒤(보안·데이터 유실 수정은 예외로 즉시 변경 가능) · 최신 안정판 v0.60.851.0 (2026-12-15)"
           ],
-          "unconfirmed": [],
+          "unconfirmed": [
+            "격리 강제 계층 — 2026-08 문구의 «SQL 레이어 강제» 는 이번 1차 문서에서 재확인 못 함(문서는 «not SQL federation» 만 서술)",
+            "멤버·페이지 단위 격리의 실제 강제 강도(우회 경로) — 문서 서술만 확인, 코드 검증 없음"
+          ],
           "caveats": [
-            "공유 소스 안 per-person 읽기 격리 없음 (격리는 소스 단위까지)",
-            "쓰기 prefix 바인딩 시 facts 추출 계열 op 통째 비활성",
-            "«토큰 0» 은 마크다운 링크 문법으로 이미 표기된 참조의 regex 추출에만 참 — 자유 텍스트 추출은 LLM 비용 실재",
-            "시간축 추론 약점 자인(자체 제안서·LongMemEval 유일 열세 카테고리) — 시점 민감 질의는 검증 필요",
-            "개인 계정 소유 + 생성 4개월 + 자가 제작 합성 코퍼스 벤치 — 문서 간 수치 표류 실측(스킬 수·P@5 리프트)"
+            "격리 기본값은 «지정 없음 = 모두 읽음» — 구성원별 격리는 readable_by·폴더 규칙·private 지정을 해야 성립하고, 서버 관리자 설정(`GBRAIN_REMOTE_PRIVATE_PAGES=1` 등)으로 private 필터를 풀 수 있음(readable_by·폴더 규칙과 owner-only 소스는 이 완화 대상이 아님). 지정 전에는 측정된 격리 단위가 소스이고 문서상 격리는 강제 실측이 아니므로, 배치 문구는 이 단위보다 세밀하게 주장하면 안 됨(§13.37.2-2)",
+            "쓰기 prefix 바인딩 시 facts 추출 계열 연산(op) 통째 비활성 (2026-08-02 확인)",
+            "«토큰 0» 은 마크다운 링크 문법으로 이미 표기된 참조의 regex 추출에만 참 — 자유 텍스트 추출은 LLM 비용 실재 (2026-08-02 확인)",
+            "스스로 밝힌 약점(README «Where gbrain still loses») — 바뀐 사실·이름 변경 −6.2pp, 연대순·요약 −12.86/−14.60pp, 출처 불일치 질의 −16.25pp; 시점 민감 질의는 검증 필요",
+            "헤드라인 벤치(34/36)는 연구 프로토타입 하네스 수치이고 릴리스판 v0.60.844.0 은 25/36(69.4%) — 자가 제작 합성 코퍼스",
+            "문서 간 수치 표류 실측(스킬 수·P@5 리프트) (2026-08-02 확인)",
+            "README 전제 조건이 macOS·Linux(Bun) — Windows 지원 서술 없음",
+            "개인 계정 소유(조직 이관 없음) · 생성 2026-04-05 · 상위 기여자 1인 14.6k 커밋(다음 1.3k) · alpha 포함 릴리스가 매우 잦음 — 안정판 고정 권장"
           ],
           "avoidFor": [
             "대리 판단(부재자 대신 결정) — 유사 시도 최고 성과가 설문 재현 85%·경제 게임 66% 수준, 오귀속 시 책임 경로 부재, 생산 배치 선례 미발견 (2026-08-02 조사)"
