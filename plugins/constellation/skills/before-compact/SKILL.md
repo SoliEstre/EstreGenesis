@@ -18,8 +18,9 @@ This mechanizes Constellation §13.16.6 element 6 (pre-large-work context materi
    - **In-flight cycle anchors**: files touched so far + next step + the reasoning behind the current approach (if a track doc already holds this, record only the pointer).
    - **Unrecorded decisions**: user decisions from this session not yet in a durable artifact.
    - **Active resources**: background tasks / monitors / workflow run IDs + how to resume each.
-2. **Update the standing card** — edit the handoff file's standing-card section:
-   - Update existing entries in place; append new ones; delete stale ones. Keep the card short (≤ ~15 entries) — the whole file re-enters context after every compaction, so length is a recurring tax.
+2. **Update the card in place, within its budget** — the whole handoff file re-enters context after every compaction, so it has a budget (default 9,500 characters for the file; above it the reload hook injects a digest instead of the file, and the handoff guard does not count an edit that leaves the card over budget as an update):
+   - Overwrite in-progress entries in place; never append turn-by-turn deltas to the card. History that should survive goes to `handoff-archive/log-YYYY-MM.md` next to the card — it is not re-injected, and the handoff guard accepts an append there as an update.
+   - Keep the standing card short (≤ ~15 entries); delete stale entries rather than piling on new ones.
    - Never touch the auto-snapshot block (between the `AUTO-SNAPSHOT` markers) — the PreCompact hook owns it.
 3. **Promote durables** — entries that have become permanent discipline belong in memory files or guides; promote them there and shrink the card entry to a pointer.
 4. **Report + recommend** — state what was recorded in 1-3 lines; if the user intended a manual compact, recommend running `/compact` now. (For auto-compact readiness, recording alone completes the skill.)

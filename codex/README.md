@@ -13,7 +13,7 @@ EstreGenesis ships its seven plugins — the kit + six modules — as Claude Cod
 | `SKILL.md` (full set — exact count in the inventory below) | Agent Skills (`.agents/skills/`) | **Full** — same frontmatter, same procedure |
 | MCP servers (4) | `config.toml` `[mcp_servers.*]` | **Full** — MCP is cross-vendor; self-contained stdio servers (each runs from its plugin directory alone) |
 | `AGENTS.md` | `AGENTS.md` | **Native** — Codex's own durable-guidance file |
-| Lifecycle hooks (6) | *(no Codex equivalent)* | **Manual** — invoke the paired skill at the documented moment; see [`AGENTS.md`](AGENTS.md) |
+| Lifecycle hooks (each plugin's `hooks/hooks.json`) | *(no Codex equivalent)* | **Manual** — invoke the paired skill at the documented moment; see [`AGENTS.md`](AGENTS.md) |
 
 ## Install
 

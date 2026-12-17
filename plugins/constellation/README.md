@@ -27,6 +27,7 @@ Bundles EstreGenesis's `Constellation.md` live-board orchestration as a Claude C
   - `constellation-a2a-emit` (model-invoked) — emit targeted A2A through MCP with §13.16.10 pre-send probe discipline
   - `constellation-start` (user-invoked) — start the WS server + local bridge
 - **Stop hook**: `hooks/hooks.json` runs the bundled `pre-send-probe.cjs --rearm` at `hooks/pre-send-probe.cjs` (self-contained inside the plugin directory; no external paths required).
+- **Compaction-survival hooks**: `reload-handoff.cjs` re-injects the handoff card on `SessionStart(compact)` and switches to a bounded digest (language line and in-progress items first, then the standing card, then a pointer to the full file) when the card is over its budget; a missing card prints nothing. `reanchor-guard.cjs` (with `lang-share.cjs`) watches for drift from the configured response language on `PostToolBatch` and `Stop`, and re-anchors with a short digest of the workspace's standing settings before the next model call (`UserPromptSubmit`), after compaction, and at subagent start. It is inert unless the workspace has `.agent/reanchor.json`; state lives under `.agent/.reanchor-state/` (add it to `.gitignore`), one injection per drift episode even when the hook is wired twice.
 
 ## Install
 
