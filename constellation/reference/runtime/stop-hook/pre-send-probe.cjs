@@ -6,8 +6,16 @@
 //   node pre-send-probe.cjs --rearm                            # cycle-end probe + watcher rearm (§13.16.10 v2.5.2 ext)
 //
 // Exit codes:
-//   0 = clean (no meaningful since cursor)
-//   2 = meaningful inbound surfaced (caller MUST inspect + decide; do not emit blindly)
+//   0 = clean (no meaningful since cursor) — and, in --rearm mode only, meaningful inbound found while
+//       the Stop input says stop_hook_active=true: the summary goes to stdout as {"systemMessage": …},
+//       the stop is NOT blocked, and the cursor is held so the next turn end surfaces it to the model
+//   2 = meaningful inbound surfaced (caller MUST inspect + decide; do not emit blindly). As a Stop hook
+//       (--rearm), exit 2 BLOCKS the stop: Claude Code hands the stderr summary to the model and the
+//       conversation continues so the agent reads the inbound before it goes idle
+//
+// As a module: require() runs nothing — no stdin read, no cursor write, no output, no exit — and
+//   exports { classifyMeaningful, ALLOWLIST, redactSecrets }, so other tools judge inbox lines with
+//   this exact §13.16.9 code instead of re-parsing the block text.
 
 const fs = require('fs');
 const path = require('path');
@@ -17,9 +25,10 @@ const REARM_MODE = process.argv.includes('--rearm');
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 
 // v2.5.8 env-var override form — share one script across EG / main-upstream / Hermes / future adopters
-//   INBOX_PATH       → override inbox file (default: assets/collab/inbox.log)
-//   CURSOR_FILE_PATH → override cursor file (default: assets/collab/.last-surfaced-cursor)
-//   WATCHER_SCRIPT   → override watcher fallback path (default: assets/scripts/watcher-rearm.cjs)
+//   INBOX_PATH       → override inbox file (default: <script-dir>/../collab/inbox.log)
+//   CURSOR_FILE_PATH → override cursor file (default: <script-dir>/../collab/.last-surfaced-cursor)
+//   WATCHER_SCRIPT   → override watcher fallback path (default: <script-dir>/watcher-rearm.cjs — not
+//                      shipped; when absent the probe only probes and the agent re-arms its own watcher)
 //   LAST_SURFACED_CURSOR → override the cursor value itself (already supported)
 const INBOX = process.env.INBOX_PATH
   ? path.resolve(process.env.INBOX_PATH)
@@ -343,17 +352,26 @@ function spawnWatcher(base) {
 //   레지스트리를 못 찾아 registry=none 레거시 경로(라우팅 보호 없음)로 떨어져, main hook 이 워커 소유
 //   inbox 의 cursor 를 전진시키는 cursor-steal 이 재발한다 (2026-06-12 실측). fallback 사슬이 이를 봉합.
 //   형식: { workers: { "<session_id>": { role, ownInboxes:[path,...] } } } (main 도 role='main' 로 등록 — boot 의례 first-action).
-function resolveSelfSession() {
-  if (process.env.CLAUDE_CODE_SESSION_ID) return { id: process.env.CLAUDE_CODE_SESSION_ID, src: 'env' };
+// Stop-hook input (JSON on stdin) — read at most once, and only when the script runs (never on require).
+//   --rearm reads it for stop_hook_active; the session id falls back to it when the env does not carry one.
+let _hookInput;
+function readHookInput() {
+  if (_hookInput !== undefined) return _hookInput;
+  _hookInput = null;
   try {
     if (!process.stdin.isTTY) {
       const data = fs.readFileSync(0, 'utf8');
-      if (data && data.trim()) { const j = JSON.parse(data); if (j && j.session_id) return { id: j.session_id, src: 'stdin' }; }
+      if (data && data.trim()) { const j = JSON.parse(data); if (j && typeof j === 'object') _hookInput = j; }
     }
   } catch (_) { /* no stdin payload */ }
+  return _hookInput;
+}
+function resolveSelfSession() {
+  if (process.env.CLAUDE_CODE_SESSION_ID) return { id: process.env.CLAUDE_CODE_SESSION_ID, src: 'env' };
+  const j = readHookInput();
+  if (j && j.session_id) return { id: j.session_id, src: 'stdin' };
   return { id: null, src: 'none' };
 }
-const SELF = resolveSelfSession();
 function resolveRegistryPath() {
   if (process.env.AGENT_SESSIONS_PATH) return path.resolve(process.env.AGENT_SESSIONS_PATH);
   const candidates = [path.join(process.cwd(), '.agent-sessions.json')];
@@ -376,7 +394,8 @@ function loadAgentRegistry() {
   try { const j = JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8')); return (j && typeof j === 'object') ? j : null; }
   catch { return null; }
 }
-{
+// Ownership gate — exits 0 (no cursor advance) when this session does not own INBOX. Called from main().
+function routeSession(SELF) {
   const norm = (p) => { const r = path.resolve(p); return process.platform === 'win32' ? r.toLowerCase() : r; };   // win32 대소문자 무시 + 구분자 정규화
   const reg = loadAgentRegistry();
   const workers = (reg && reg.workers && typeof reg.workers === 'object') ? reg.workers : null;
@@ -403,51 +422,91 @@ function loadAgentRegistry() {
 }
 
 // ----- main -----
+// Runs only when executed as a script. require() stops at the definitions above.
 
-const CURSOR = readCursor();
-const result = probe(CURSOR);
+// The held-surface notice (stop_hook_active branch). Stop's systemMessage is shown to the user and does
+//   not reach the model; additionalContext / decision:"block" on Stop would continue the conversation
+//   again, which is exactly the chain this branch exists to avoid. So the model gets these lines from
+//   the next turn end instead (cursor held). Hook output strings are capped at 10,000 characters by the
+//   harness — stay under it rather than let the notice be swapped for a file path.
+const SYSTEM_MESSAGE_CAP = 9000;
+function heldSurfaceMessage(lines, count, cursor) {
+  let text = `[probe] ${count} meaningful inbound in ${path.basename(INBOX)} arrived while a Stop hook was already continuing this turn — not blocking again (stop_hook_active). Held: the next turn end delivers it to the agent (cursor stays at ${cursor}).\n` + lines.join('\n');
+  if (text.length > SYSTEM_MESSAGE_CAP) text = text.slice(0, SYSTEM_MESSAGE_CAP) + `\n… (truncated — read the inbox from line ${cursor + 1})`;
+  return text;
+}
 
-console.error(`[probe] mode=${REARM_MODE ? 'rearm' : 'pre-send'} cursor=${CURSOR} total=${result.total} new=${result.newCount} meaningful=${result.meaningful.length}`);
+function main() {
+  routeSession(resolveSelfSession());
+  // Only --rearm runs as a Stop hook, so only it looks at stop_hook_active (true = a Stop hook already
+  //   continued this turn).
+  const STOP_HOOK_ACTIVE = REARM_MODE && (readHookInput() || {}).stop_hook_active === true;   // boolean only: a string "false" must not hold the cursor
 
-if (result.meaningful.length > 0) {
-  // runaway 보호 — meaningful 폭주 시 surface 상한 (2026-06-07 incident 후속). cap 초과분은 count 만 요약.
-  const surfaceCount = Math.min(result.meaningful.length, MAX_MEANINGFUL_SURFACE);
-  for (let i = 0; i < surfaceCount; i++) {
-    const m = result.meaningful[i];
-    const v = m.body?.msg?.value || m.body?.value || {};
-    console.error(`  - line ${m.idx} ${m.name}: ${redactSecrets(JSON.stringify(v)).slice(0, 400)}`);
-  }
-  if (result.meaningful.length > MAX_MEANINGFUL_SURFACE) {
-    console.error(`[probe] … +${result.meaningful.length - MAX_MEANINGFUL_SURFACE} more meaningful items truncated (cap=${MAX_MEANINGFUL_SURFACE}). Inspect inbox.log directly or raise PROBE_RUNAWAY_BYTES if intentional.`);
-  }
-  if (REARM_MODE) {
-    // Cycle-end probe found meaningful — log for next-turn agent review.
-    // Do NOT block (the agent has already emitted user-facing text by the time
-    // Stop hook fires); the rearm + log is the agent's catch surface next turn.
-    console.error(`[probe] REARM mode: ${result.meaningful.length} meaningful inbound landed pre-close — surface on next turn`);
-    const pid = spawnWatcher(result.total);
-    if (pid) console.error(`[probe] watcher spawned pid=${pid} base=${result.total}`);
-    // v2.5.8: ADVANCE cursor even when meaningful found in REARM mode.
-    // Rationale (main-upstream hardening, 2026-06-01): without advance, the next
-    // turn-close re-detects the SAME meaningful inbound and exit-2 blocks
-    // indefinitely. By advancing, the meaningful is logged once (stderr → agent
-    // sees on next turn), and subsequent probes start clean. The agent's
-    // turn-start cursor-tail probe (§13.16.6 element 1) is the canonical
-    // surface — Stop hook's job is to LOG + advance, not to block forever.
-    writeCursor(result.total);
+  const CURSOR = readCursor();
+  const result = probe(CURSOR);
+
+  console.error(`[probe] mode=${REARM_MODE ? 'rearm' : 'pre-send'} cursor=${CURSOR} total=${result.total} new=${result.newCount} meaningful=${result.meaningful.length}`);
+
+  if (result.meaningful.length > 0) {
+    // runaway 보호 — meaningful 폭주 시 surface 상한 (2026-06-07 incident 후속). cap 초과분은 count 만 요약.
+    const surfaced = [];
+    const surfaceCount = Math.min(result.meaningful.length, MAX_MEANINGFUL_SURFACE);
+    for (let i = 0; i < surfaceCount; i++) {
+      const m = result.meaningful[i];
+      const v = m.body?.msg?.value || m.body?.value || {};
+      surfaced.push(`  - line ${m.idx} ${m.name}: ${redactSecrets(JSON.stringify(v)).slice(0, 400)}`);
+      console.error(surfaced[surfaced.length - 1]);
+    }
+    if (result.meaningful.length > MAX_MEANINGFUL_SURFACE) {
+      surfaced.push(`[probe] … +${result.meaningful.length - MAX_MEANINGFUL_SURFACE} more meaningful items truncated (cap=${MAX_MEANINGFUL_SURFACE}). Inspect inbox.log directly or raise PROBE_RUNAWAY_BYTES if intentional.`);
+      console.error(surfaced[surfaced.length - 1]);
+    }
+    if (REARM_MODE) {
+      // Cycle-end probe found meaningful inbound. Exit 2 BLOCKS the stop: Claude Code hands the stderr
+      // summary above to the model and continues the conversation, so the agent reads the inbound now
+      // instead of going idle on top of it.
+      if (STOP_HOOK_ACTIVE) {
+        // A Stop hook already continued this turn (stop_hook_active=true). Blocking again would chain
+        // continuations until the harness cap ends them. Exit 0 and show the summary to the user via
+        // systemMessage. The cursor is NOT advanced: systemMessage does not reach the model, so the next
+        // turn end (stop_hook_active=false) surfaces the same lines through exit 2 and advances then.
+        console.error(`[probe] REARM mode: stop_hook_active — ${result.meaningful.length} meaningful inbound held for the next turn end (no block, cursor stays ${CURSOR})`);
+        const pid = spawnWatcher(result.total);
+        if (pid) console.error(`[probe] watcher spawned pid=${pid} base=${result.total}`);
+        process.stdout.write(JSON.stringify({ systemMessage: heldSurfaceMessage(surfaced, result.meaningful.length, CURSOR) }) + '\n');
+        process.exit(0);
+      }
+      console.error(`[probe] REARM mode: ${result.meaningful.length} meaningful inbound landed pre-close — surface on next turn`);
+      const pid = spawnWatcher(result.total);
+      if (pid) console.error(`[probe] watcher spawned pid=${pid} base=${result.total}`);
+      // v2.5.8: ADVANCE cursor even when meaningful found in REARM mode.
+      // Rationale (main-upstream hardening, 2026-06-01): without advance, the next
+      // turn-close re-detects the SAME meaningful inbound and exit-2 blocks
+      // indefinitely. By advancing, the meaningful is surfaced once (stderr → the
+      // model, in the continuation exit 2 creates), and subsequent probes start
+      // clean. The agent's turn-start cursor-tail probe (§13.16.6 element 1) stays
+      // the canonical surface — this hook surfaces once and advances, never blocks
+      // twice on the same lines.
+      writeCursor(result.total);
+      process.exit(2);
+    }
+    // Pre-send mode: signal caller to inspect + decide (probe-then-inspect-or-abort).
+    // Cursor NOT advanced here — the caller must surface + decide + advance after emit.
     process.exit(2);
   }
-  // Pre-send mode: signal caller to inspect + decide (probe-then-inspect-or-abort).
-  // Cursor NOT advanced here — the caller must surface + decide + advance after emit.
-  process.exit(2);
+
+  console.error(`[probe] CLEAN — advance cursor to ${result.total} after emit`);
+  if (REARM_MODE) {
+    // Cycle-end clean: try the optional watcher script (WATCHER_SCRIPT); without one this is a no-op
+    // and the agent re-arms its own watcher.
+    const pid = spawnWatcher(result.total);
+    if (pid) console.error(`[probe] watcher spawned pid=${pid} base=${result.total}`);
+    // Advance cursor (clean cycle-end → cursor matches inbox total).
+    writeCursor(result.total);
+  }
+  process.exit(0);
 }
 
-console.error(`[probe] CLEAN — advance cursor to ${result.total} after emit`);
-if (REARM_MODE) {
-  // Cycle-end clean: rearm watcher unconditionally per §13.16.6 element 2.
-  const pid = spawnWatcher(result.total);
-  if (pid) console.error(`[probe] watcher spawned pid=${pid} base=${result.total}`);
-  // Advance cursor (clean cycle-end → cursor matches inbox total).
-  writeCursor(result.total);
-}
-process.exit(0);
+module.exports = { classifyMeaningful, ALLOWLIST, redactSecrets };
+
+if (require.main === module) main();

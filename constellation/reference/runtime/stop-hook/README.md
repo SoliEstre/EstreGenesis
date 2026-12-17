@@ -1,20 +1,17 @@
-# Claude Code Stop hook — pre-send-probe + watcher rearm
+# Claude Code Stop hook — pre-send-probe (cycle-end probe)
 
-**Status**: configuration artifact, project-scope, gitignored under `/assets/` per `.gitignore`.
+**Status**: reference script, wired as a Claude Code `Stop` hook (project-scope settings, or the constellation plugin's bundled copy).
 
-**Purpose**: codifies §13.16.10 v2.5.2 extension (cycle-end probe + watcher rearm) at the Claude Code harness level — every turn-close automatically runs the probe + rearm so the agent does not need to remember the discipline volitionally.
+**Purpose**: codifies the §13.16.10 v2.5.2 extension (cycle-end probe) at the Claude Code harness level — every turn end runs the probe, so meaningful inbound that landed during the turn reaches the agent before it goes idle, without the agent having to remember the discipline.
+
+The hook **probes only**. It does not arm a waiting watcher: a `WATCHER_SCRIPT` is optional and not shipped, so by default the spawn step logs «skip spawn» and does nothing. Keeping a wake source armed while the agent is idle is a separate mechanism (the agent's own watcher today; harness-level arming is a later addition).
 
 ## Recommended config snippet — `.claude/settings.local.json` (project-scope)
 
-The project-scope `.claude/settings.local.json` is gitignored. Add the `hooks.Stop` entry alongside any existing `permissions` block:
+The project-scope `.claude/settings.local.json` is not committed. Add the `hooks.Stop` entry alongside any existing settings, with the env vars pointing at your bridge's inbox and cursor:
 
 ```json
 {
-  "permissions": {
-    "allow": [
-      "Bash(git push *)"
-    ]
-  },
   "hooks": {
     "Stop": [
       {
@@ -22,7 +19,7 @@ The project-scope `.claude/settings.local.json` is gitignored. Add the `hooks.St
         "hooks": [
           {
             "type": "command",
-            "command": "node \"c:/Dev/EstreGenesis/assets/scripts/pre-send-probe.cjs\" --rearm"
+            "command": "SELF_AGENT_ID=<your-agent-id> INBOX_PATH=<bridge>/inbox.log CURSOR_FILE_PATH=<bridge>/.last-surfaced-cursor node \"<repo>/constellation/reference/runtime/stop-hook/pre-send-probe.cjs\" --rearm"
           }
         ]
       }
@@ -31,76 +28,73 @@ The project-scope `.claude/settings.local.json` is gitignored. Add the `hooks.St
 }
 ```
 
-Apply via the `/config` command or the `update-config` skill — do NOT hand-edit if the schema validation in the harness requires the structured form.
+Apply via the `/config` command or the `update-config` skill — do NOT hand-edit if the schema validation in the harness requires the structured form. One hook entry per inbox channel; each needs its own `CURSOR_FILE_PATH`.
 
-### env-var form (v2.5.8) — share one script across environments
+### env vars — one script across environments
 
-The probe script (`assets/scripts/pre-send-probe.cjs`) supports env-var overrides so a single script file works across EG, main-upstream, Hermes, and downstream adopters without forking. Set any of these before the script runs:
+The probe takes its paths from env vars, so a single script file works across environments without forking:
 
 | env var | default | purpose |
 |---|---|---|
-| `INBOX_PATH` | `<repo>/assets/collab/inbox.log` | path to the inbox file |
-| `CURSOR_FILE_PATH` | `<repo>/assets/collab/.last-surfaced-cursor` | path to the cursor file |
-| `WATCHER_SCRIPT` | `<repo>/assets/scripts/watcher-rearm.cjs` | path to the watcher fallback script (skipped if absent) |
-| `LAST_SURFACED_CURSOR` | (cursor file content) | override the cursor value directly (existing) |
+| `INBOX_PATH` | `<script-dir>/../collab/inbox.log` | path to the inbox file |
+| `CURSOR_FILE_PATH` | `<script-dir>/../collab/.last-surfaced-cursor` | path to the cursor file |
+| `SELF_AGENT_ID` (or `CONSTELLATION_AGENT_ID`) | unset | this agent's id — enables the §13.16.9-a «addressed to me» branch; unset = enumerated names only (a NOTE line says so) |
+| `WATCHER_SCRIPT` | `<script-dir>/watcher-rearm.cjs` (not shipped) | optional watcher script to spawn; skipped when absent |
+| `LAST_SURFACED_CURSOR` | (cursor file content) | override the cursor value directly |
 
-Example for an adopter whose paths differ — set the env vars inside the Stop hook's command:
+### Exit codes and what the harness does with them
 
-```json
-{
-  "hooks": {
-    "Stop": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "INBOX_PATH=./examples/ws-inbox.jsonl CURSOR_FILE_PATH=./examples/.ws-inbox-cursor node \"<repo>/assets/scripts/pre-send-probe.cjs\" --rearm"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
+| mode | result | exit | effect |
+|---|---|---|---|
+| `--rearm` (Stop hook) | nothing meaningful | 0 | cursor advanced to the inbox total; the turn ends |
+| `--rearm` | meaningful, `stop_hook_active` false or absent | **2** | **blocks the stop**: Claude Code hands the stderr summary to the model and the conversation continues, so the agent reads the inbound now. Cursor advanced first, so the same lines never block twice |
+| `--rearm` | meaningful, `stop_hook_active` **true** | 0 | a Stop hook already continued this turn — no second block. The summary goes to stdout as `{"systemMessage": …}` (shown to the user, ≤ 9,000 chars). The cursor is **held**, so the next ordinary turn end surfaces the same lines to the model through exit 2 |
+| pre-send (no flag) | meaningful | 2 | abort the in-flight emit; cursor untouched (the caller surfaces, decides, and advances after emit) |
+| pre-send | nothing meaningful | 0 | — |
 
-With env-var form, no fork is required — every environment uses the same `pre-send-probe.cjs` script; only the env vars in the hook command differ.
+Why the held cursor: on `Stop`, `systemMessage` reaches the user, not the model, while `decision:"block"` and `hookSpecificOutput.additionalContext` both continue the conversation again — the chain this branch exists to stop. Advancing here would mean the model never sees those lines from this hook; holding them delays delivery to the next turn end. This hook does not wake an idle session, so in an idle session that is the next prompt or another wake source; arming one is a separate concern.
 
 ### Hardening (v2.5.8)
 
-- **alive gate (spawn-leak prevention)**: the script's `spawnWatcher` checks whether a watcher process matching the script's basename is already alive via `pgrep -f` (POSIX) or `tasklist` (Windows). If alive → skip spawn. If neither pgrep nor tasklist is available → skip spawn ("agent-side rearm is canonical"). Without this gate, every turn-close would stack a fresh background watcher.
-- **cursor advance on meaningful in REARM mode (infinite-loop prevention)**: when the cycle-end probe (`--rearm`) finds meaningful inbound, the script still ADVANCES the cursor before exiting 2. Rationale: without advance, the next turn-close re-detects the SAME meaningful inbound and the exit-2 chain repeats indefinitely. With advance, the meaningful is logged once (stderr → agent sees on next turn's input surface), and subsequent probes start clean. The agent's turn-start cursor-tail probe (§13.16.6 element 1) is the canonical inspection point — Stop hook's job is LOG + advance, not perpetual block. (Pre-send mode unchanged — that mode's exit 2 is meant to abort the in-flight emit; the caller surfaces + decides + advances after emit.)
+- **alive gate (spawn-leak prevention)**: when a `WATCHER_SCRIPT` exists, `spawnWatcher` first checks whether a process matching its basename is already alive via `pgrep -f` (POSIX) or `tasklist` (Windows). If alive → skip spawn. If neither tool is available → skip spawn.
+- **cursor advance before exit 2 in `--rearm` mode (loop prevention)**: without the advance, the next turn end re-detects the SAME lines and blocks again, indefinitely. With it, the lines are surfaced to the model once (in the continuation exit 2 creates) and later probes start clean. The agent's turn-start cursor-tail probe (§13.16.6 element 1) stays the canonical inspection point.
+- **runaway guard**: an inbox over `PROBE_RUNAWAY_BYTES` (default 32 MiB) is not read; the cursor jumps to the tail and an alarm line is logged. At most 50 meaningful lines are listed per run.
 
 ## What the hook does
 
-1. **Read current inbox.log cursor** — from `assets/collab/.last-surfaced-cursor` (or `LAST_SURFACED_CURSOR` env var).
-2. **Probe meaningful inbound** since cursor — using the §13.16.9 v2.5.2 4-group classification (A2A-intent allowlist only; transport/liveness/handshake/notice/board-directed UX residual all filtered out).
-3. **If meaningful found**: log details to stderr (the Stop hook's output is the next-turn agent's input surface — the agent sees the probe result at next turn-start).
-4. **Spawn fresh background watcher** if no alive watcher remains (best-effort — looks for `assets/scripts/watcher-rearm.cjs`; if absent, the agent-side rearm remains canonical).
-5. **Advance cursor** to current inbox total on clean cycle-end (probe result clean).
+1. **Read the cursor** — from `CURSOR_FILE_PATH` (or the `LAST_SURFACED_CURSOR` env var).
+2. **Probe meaningful inbound** since the cursor — the §13.16.9 classification: the enumerated A2A-intent names, plus (§13.16.9-a) anything addressed to `SELF_AGENT_ID` that is not transport/telemetry; self-emission echoes (`ev:"sent"`) skipped.
+3. **If meaningful found**: list each line (credential-shaped values redacted) on stderr, then exit as in the table above — 2 to hand it to the model, or 0 + `systemMessage` with the cursor held when `stop_hook_active` is true.
+4. **Probe only — no arming**: an optional `WATCHER_SCRIPT` is spawned if present; none ships, so by default this step logs «skip spawn» and does nothing.
+5. **Advance the cursor** to the inbox total on a clean cycle end.
+
+Session routing: when a session registry (`.agent-sessions.json`) is active, a hook run processes only an inbox its own session owns; other inboxes are skipped with exit 0 and no cursor advance.
+
+As a module, `require('./pre-send-probe.cjs')` runs nothing (no stdin read, no cursor write, no output, no exit) and exports `{ classifyMeaningful, ALLOWLIST, redactSecrets }` — `SELF_AGENT_ID` is read at load, so set it before the `require`.
 
 ## Why project-scope, not user-global
 
-The user-global `~/.claude/settings.json` would apply the hook to every project — undesirable when the hook's path is EG-specific (`c:/Dev/EstreGenesis/assets/scripts/`). The project-scope `.claude/settings.local.json` scopes the hook to this repo only.
+The user-global `~/.claude/settings.json` would apply the hook to every project, while the inbox and cursor paths are per project. The project-scope `.claude/settings.local.json` scopes the hook to the repo whose bridge it reads.
 
 ## Composition with §13.16.6 / §13.16.10
 
 This hook is the harness-level mechanization of:
 
 - **§13.16.6 element 1** — turn-end cursor-tail probe (the hook runs the probe).
-- **§13.16.6 element 2** — unconditional watcher rearm (the hook spawns the watcher fallback).
-- **§13.16.10 v2.5.2 extension** — cycle-end probe + watcher rearm (the hook fires at turn-close, which is exactly the cycle-end emit point the v2.5.2 extension targets).
+- **§13.16.10 v2.5.2 extension** — cycle-end probe (the hook fires at turn end, which is exactly the cycle-end emit point the extension targets).
 
-The hook does NOT replace the agent-side discipline — the agent should still apply the §13.16.10 outbound-A2A pre-send probe (different trigger: each outbound emit, not turn-close). The Stop hook covers the turn-close trigger that the agent's outbound-emit-trigger probe does not.
+§13.16.6 element 2 (keep a watcher armed) is not done by this hook — see the note at the top.
+
+The hook does NOT replace the agent-side discipline — the agent should still apply the §13.16.10 outbound-A2A pre-send probe (different trigger: each outbound emit, not turn end).
 
 ## Verification
 
 After applying the config:
 
-1. Trigger a turn-close in Claude Code.
-2. Inspect the Stop hook log (harness-dependent location) for the `[probe]` lines.
-3. Confirm a watcher spawned (if `watcher-rearm.cjs` exists) or the "skip spawn; agent-side rearm is canonical" line otherwise.
-4. Confirm `assets/collab/.last-surfaced-cursor` advances to the current `wc -l inbox.log` count.
+1. Trigger a turn end in Claude Code.
+2. Inspect the Stop hook output (harness-dependent location) for the `[probe]` lines.
+3. Confirm the cursor file advances to the inbox's non-empty line count on a clean turn end.
+4. Tests: `node --test pre-send-probe.test.cjs` (set `PROBE_COPIES` to a path-delimiter list to run other copies of the probe).
 
 ## Reading the unread state from outside — `inbox-status.cjs`
 

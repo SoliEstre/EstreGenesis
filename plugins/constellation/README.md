@@ -26,7 +26,7 @@ Bundles EstreGenesis's `Constellation.md` live-board orchestration as a Claude C
   - `constellation-board` (model-invoked) — read board state via MCP
   - `constellation-a2a-emit` (model-invoked) — emit targeted A2A through MCP with §13.16.10 pre-send probe discipline
   - `constellation-start` (user-invoked) — start the WS server + local bridge
-- **Stop hook**: `hooks/hooks.json` runs the bundled `pre-send-probe.cjs --rearm` at `hooks/pre-send-probe.cjs` (self-contained inside the plugin directory; no external paths required).
+- **Stop hook**: `hooks/hooks.json` runs the bundled `pre-send-probe.cjs --rearm` at `hooks/pre-send-probe.cjs` (self-contained inside the plugin directory; no external paths required). It is a cycle-end **probe**: when meaningful inbound landed during the turn it exits 2, which blocks the stop so the model reads the inbound before going idle; when a Stop hook already continued the turn (`stop_hook_active`) it does not block again — it shows the summary as a `systemMessage` and holds the cursor for the next turn end. It does not arm a waiting watcher (`--rearm` is the cycle-end mode name, not a spawn).
 - **Compaction-survival hooks**: `reload-handoff.cjs` re-injects the handoff card on `SessionStart(compact)` and switches to a bounded digest (language line and in-progress items first, then the standing card, then a pointer to the full file) when the card is over its budget; a missing card prints nothing. `reanchor-guard.cjs` (with `lang-share.cjs`) watches for drift from the configured response language on `PostToolBatch` and `Stop`, and re-anchors with a short digest of the workspace's standing settings before the next model call (`UserPromptSubmit`), after compaction, and at subagent start. It is inert unless the workspace has `.agent/reanchor.json`; state lives under `.agent/.reanchor-state/` (add it to `.gitignore`), one injection per drift episode even when the hook is wired twice.
 
 ## Install
@@ -72,8 +72,9 @@ The Stop hook script `pre-send-probe.cjs` works out of the box but only does mea
 
 ```bash
 INBOX_PATH=/absolute/path/to/your/inbox.log              # required to enable probing
-CURSOR_FILE_PATH=/absolute/path/to/.last-surfaced-cursor # optional; defaults next to INBOX_PATH
-WATCHER_SCRIPT=/absolute/path/to/watcher-rearm.cjs       # optional; if absent the agent-side rearm is canonical
+CURSOR_FILE_PATH=/absolute/path/to/.last-surfaced-cursor # set it — the default is <hooks-dir>/../collab/.last-surfaced-cursor, not next to INBOX_PATH
+SELF_AGENT_ID=<your-agent-id>                            # optional; enables the «addressed to me» branch of the classifier
+WATCHER_SCRIPT=/absolute/path/to/watcher.cjs             # optional, none shipped; spawned only if the file exists — the hook itself only probes
 ```
 
 Without `INBOX_PATH` the hook degrades gracefully — it logs `[probe] inbox.log not found` to stderr and exits clean, so the rest of your Claude Code session is unaffected.
