@@ -3,7 +3,7 @@
 //
 // Usage:
 //   LAST_SURFACED_CURSOR=<n> node pre-send-probe.cjs           # outbound-A2A pre-send probe (§13.16.10)
-//   node pre-send-probe.cjs --rearm                            # cycle-end probe + watcher rearm (§13.16.10 v2.5.2 ext)
+//   node pre-send-probe.cjs --rearm                            # cycle-end probe (§13.16.10 v2.5.2 ext; arms no waiter by default — §13.42)
 //
 // Exit codes:
 //   0 = clean (no meaningful since cursor) — and, in --rearm mode only, meaningful inbound found while
@@ -40,7 +40,7 @@ const WATCHER_SCRIPT_PATH = process.env.WATCHER_SCRIPT
   ? path.resolve(process.env.WATCHER_SCRIPT)
   : path.resolve(__dirname, 'watcher-rearm.cjs');
 
-// §13.16.9 A2A-intent allowlist (v2.5.2 4-group classification: meaningful = A2A-intent only)
+// §13.16.9 A2A-intent allowlist — the enumerated-name half of the §13.16.9-a union (meaningful = these names ∪ envelopes addressed to SELF_AGENT_ID, minus transport/telemetry)
 // transport / liveness / handshake / notice / board-directed UX residual all filtered out
 // v2.5.20 extensions:
 //   - Request/Reply: generic ask/respond envelopes (cross-agent S4-style coordination)

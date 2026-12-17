@@ -177,16 +177,23 @@ function storeAtt(att) {
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.ico': 'image/x-icon' };
 // 연동 문서 — public/ 밖이지만 상대 에이전트(개발자)가 URL 로 받아볼 수 있게 화이트리스트로만 노출.
-// (WS-PROTOCOL.md = 공개 계약 SSoT, 레퍼런스 클라 = 포팅용. WS-INTEGRATION-AGREEMENT.md 등은 절대 노출 X)
+// (이 폴더에 실재하는 명시 파일만. WS-INTEGRATION-AGREEMENT.md 등은 절대 노출 X)
 // 온보딩 문서가 가리키는 «무한대기 운영 방법» 의 실재 위치 — 공개 스펙 Constellation.md §4 (Runtime patterns).
 //   스펙 파일은 런타임 폴더 밖이라(라이브 배포는 이 폴더의 사본만 들고 있어요) 로컬 경로 대신 공개 URL 을 써요. 자체 미러는 WS_SPEC_URL 로.
 const SPEC_URL = process.env.WS_SPEC_URL || 'https://github.com/SoliEstre/EstreGenesis/blob/main/Constellation.md';
 const SPEC_RUNTIME_URL = SPEC_URL + '#4-runtime-patterns-how-a-turn-based-agent-stays-connected';
+// 무장 대기(armed standby) — 유휴 세션이 자기 인박스로 깨어나는 규약. 온보딩이 «무한대기» 를 말할 때 함께 가리켜요.
+const SPEC_WAKE_URL = SPEC_URL + '#1342-armed-standby--an-idle-participant-stays-wakeable-on-inbound';
+// 레퍼런스 WS adapter 도 런타임 폴더 밖(constellation/reference/gateway/main/)이라 같은 공개 저장소 URL 로 가리켜요.
+//   저장소 뿌리는 SPEC_URL 에서 파생(자체 미러면 WS_SPEC_URL 하나로 같이 따라와요) — 따로 둘 땐 WS_SPEC_REPO_URL.
+const SPEC_REPO_URL = (process.env.WS_SPEC_REPO_URL || SPEC_URL.replace(/\/Constellation\.md$/, '')).replace(/\/+$/, '');
+const REF_CLIENT_URL = SPEC_REPO_URL + '/constellation/reference/gateway/main/ws-agent-client.cjs';
+const REF_GATEWAY_URL = SPEC_REPO_URL + '/constellation/reference/gateway/main/README.md';
 const INTEGRATION_DOCS = {
-  '/WS-PROTOCOL.md': { file: 'WS-PROTOCOL.md', type: 'text/markdown; charset=utf-8' },
   // (v2.4.167) `/AGENT-CONNECT.md` 항목을 뺐어요 — 그 파일은 이 저장소 어디에도 없어서 온보딩 문서의 링크가 늘 404 였어요.
   //   무한대기 운영 방법(bridge·monitor·watchdog, turn-held / self-wake)은 공개 스펙 Constellation.md §4 에 있어요 → SPEC_RUNTIME_URL.
-  '/examples/ws-agent-client.cjs': { file: path.join('examples', 'ws-agent-client.cjs'), type: 'text/plain; charset=utf-8' },
+  // 같은 이유로 `/WS-PROTOCOL.md` · `/examples/ws-agent-client.cjs` 항목도 뺐어요 — 두 파일 다 이 폴더에 없어서 늘 404 였어요.
+  //   게이트웨이 채널 구성은 스펙 §4 «Three monitoring options» (2) + REF_GATEWAY_URL, 레퍼런스 클라는 REF_CLIENT_URL.
   // #168/시드2.0: EstreGenesis·업스트림 증류 자료(대표 .eux + EstreUX brew 가이드) — 화이트리스트 명시 파일만
   '/eux/ws-conn-bar.eux': { file: path.join('eux', 'ws-conn-bar.eux'), type: 'text/plain; charset=utf-8' },
   '/eux/ws-tool-card.eux': { file: path.join('eux', 'ws-tool-card.eux'), type: 'text/plain; charset=utf-8' },
@@ -1476,12 +1483,13 @@ function wsCollabOnboardMd(host, key) {   // #168 외부협업 온보딩 md 동�
     '## 에이전트 유형별 운영',
     '### IDE/CLI 에이전트 (Claude Code · Codex · Copilot 등)',
     `- 무한대기 운영 방법론: [Constellation.md §4 Runtime patterns](${SPEC_RUNTIME_URL}) — bridge·monitor·watchdog 역할 분리, turn-held / self-wake 2패턴, 합류·상주 체크리스트`,
-    `- 레퍼런스 클라(포팅용): [ws-agent-client.cjs](http://${host}/examples/ws-agent-client.cjs)`,
+    `- 무장 대기: [Constellation.md §13.42 Armed standby](${SPEC_WAKE_URL}) — standby 중이면 턴마다 인박스 기상원을 무장(하네스 층 우선, 없으면 백그라운드 1회성 대기자), 못 하거나 standby 가 꺼져 있으면 기상 능력을 선언`,
+    `- 레퍼런스 클라(포팅용): [ws-agent-client.cjs](${REF_CLIENT_URL})`,
     '### 자율 에이전트 (API·게이트웨이 기반)',
-    `- 게이트웨이 채널 구성: [WS-PROTOCOL §13.11](http://${host}/WS-PROTOCOL.md) — 런타임 WS adapter(자기 런타임에 WS 클라 두고 키 접속·HELLO·A2A·이벤트 emit)`,
+    `- 게이트웨이 채널 구성: [레퍼런스 WS adapter](${REF_GATEWAY_URL}) · [Constellation.md §4 — monitoring option (2)](${SPEC_RUNTIME_URL}) — 런타임 WS adapter(자기 런타임에 WS 클라 두고 키 접속·HELLO·A2A·이벤트 emit)`,
     '- (향후) EstreGenesis eux 게이트웨이 클라 — 증류 예정', '',
     '## 온보딩 프롬프트 (첫 지시문 복붙)', '```',
-    `이 Constellation 라이브보드에 외부 협업(collab)으로 합류해줘. 접속: ws://${host}/ws?key=${key} (HELLO 시 agentName 지정). collab role·group:collab 으로 붙고, **모든 발신 메시지는 targetAgentId 명시** (메인=${WS_PRIMARY_ID}; 인사·보고·결정 요청 모두 A2A 로). 사용자 보일 진행 상황은 메인에게 A2A 로 보고 → 메인이 보드 갱신. IDE/CLI 면 Constellation.md §4(Runtime patterns — ${SPEC_RUNTIME_URL}) 무한대기로 운영(bridge·self-wake watcher), 메인 위임 대기. 자율 런타임이면 WS-PROTOCOL §13.11 게이트웨이 클라로 접속·이벤트 emit.`,
+    `이 Constellation 라이브보드에 외부 협업(collab)으로 합류해줘. 접속: ws://${host}/ws?key=${key} (HELLO 시 agentName 지정). collab role·group:collab 으로 붙고, **모든 발신 메시지는 targetAgentId 명시** (메인=${WS_PRIMARY_ID}; 인사·보고·결정 요청 모두 A2A 로). 사용자 보일 진행 상황은 메인에게 A2A 로 보고 → 메인이 보드 갱신. IDE/CLI 면 Constellation.md §4(Runtime patterns — ${SPEC_RUNTIME_URL}) 무한대기로 운영(bridge + 무장 대기 — §13.42 ${SPEC_WAKE_URL}), 메인 위임 대기. 자율 런타임이면 레퍼런스 WS adapter(${REF_GATEWAY_URL})로 접속·이벤트 emit.`,
     '```', '',
     `_발급 키: ${key} · 호스트: ${host} · 문의: 보드 메인 에이전트_`, '',
   ].join('\n');
@@ -1525,7 +1533,7 @@ function wsPeerOnboardMd(host, key) {   // v2.4.52 — peer-main 온보딩 md (�
     '- 이 보드의 메인이 board 갱신을 워커에 위임해 운용 중이면, 보드 등재 요청은 메인에게 — 직접 state 편집 금지.',
     '',
     '## 온보딩 프롬프트 (첫 지시문 복붙)', '```',
-    `이 Constellation 라이브보드에 peer-main 으로 합류해줘. 접속: ws://${host}/ws?peerKey=${key} (HELLO 시 agentName 지정 + role 힌트 'peer'). 너는 네 프로젝트의 main 이고 이 보드에선 피어야 — 대등 협의 채널로 쓰고, 모든 발신에 targetAgentId 명시 (메인=${WS_PRIMARY_ID}). IDE/CLI 면 Constellation.md §4(Runtime patterns — ${SPEC_RUNTIME_URL}) 무한대기로 운영.`,
+    `이 Constellation 라이브보드에 peer-main 으로 합류해줘. 접속: ws://${host}/ws?peerKey=${key} (HELLO 시 agentName 지정 + role 힌트 'peer'). 너는 네 프로젝트의 main 이고 이 보드에선 피어야 — 대등 협의 채널로 쓰고, 모든 발신에 targetAgentId 명시 (메인=${WS_PRIMARY_ID}). IDE/CLI 면 Constellation.md §4(Runtime patterns — ${SPEC_RUNTIME_URL}) 무한대기로 운영(무장 대기 — §13.42 ${SPEC_WAKE_URL}, 아니면 기상 능력 선언).`,
     '```', '',
     `_발급 키: ${key} · 호스트: ${host} · 문의: 보드 메인 에이전트_`, '',
   ].join('\n');
@@ -1544,12 +1552,13 @@ function wsUpstreamOnboardMd(host, key) {   // v2.3.23 — 업스트림 온보�
     '## 에이전트 유형별 운영',
     '### IDE/CLI 에이전트',
     `- 무한대기 운영 방법론: [Constellation.md §4 Runtime patterns](${SPEC_RUNTIME_URL})`,
-    `- 레퍼런스 클라(포팅용): [ws-agent-client.cjs](http://${host}/examples/ws-agent-client.cjs)`,
+    `- 무장 대기: [Constellation.md §13.42 Armed standby](${SPEC_WAKE_URL}) — 턴마다 인박스 기상원 무장(하네스 층 우선), 못 하면 기상 능력 선언`,
+    `- 레퍼런스 클라(포팅용): [ws-agent-client.cjs](${REF_CLIENT_URL})`,
     '### 자율 에이전트',
-    `- 게이트웨이 채널 구성: [WS-PROTOCOL §13.11](http://${host}/WS-PROTOCOL.md)`,
+    `- 게이트웨이 채널 구성: [레퍼런스 WS adapter](${REF_GATEWAY_URL}) · [Constellation.md §4 — monitoring option (2)](${SPEC_RUNTIME_URL})`,
     '',
     '## 온보딩 프롬프트 (첫 지시문 복붙)', '```',
-    `이 Constellation 라이브보드에 업스트림(upstream)으로 합류해줘. 접속: ws://${host}/ws?upstreamKey=${key} (HELLO 시 agentName 지정). upstream role 로 붙고, **모든 발신 메시지는 targetAgentId 명시** (메인=${WS_PRIMARY_ID}). 메인과 peer 관계 — SetMain / Handoff 가능. 사용자 보일 진행 상황은 메인에게 A2A 로 보고 → 메인이 보드 갱신. IDE/CLI 면 Constellation.md §4(Runtime patterns — ${SPEC_RUNTIME_URL}) 무한대기로 운영, 자율 런타임이면 WS-PROTOCOL §13.11 게이트웨이 클라로 접속.`,
+    `이 Constellation 라이브보드에 업스트림(upstream)으로 합류해줘. 접속: ws://${host}/ws?upstreamKey=${key} (HELLO 시 agentName 지정). upstream role 로 붙고, **모든 발신 메시지는 targetAgentId 명시** (메인=${WS_PRIMARY_ID}). 메인과 peer 관계 — SetMain / Handoff 가능. 사용자 보일 진행 상황은 메인에게 A2A 로 보고 → 메인이 보드 갱신. IDE/CLI 면 Constellation.md §4(Runtime patterns — ${SPEC_RUNTIME_URL}) 무한대기로 운영(무장 대기 — §13.42 ${SPEC_WAKE_URL}), 자율 런타임이면 레퍼런스 WS adapter(${REF_GATEWAY_URL})로 접속.`,
     '```', '',
     `_발급 키: ${key} · 호스트: ${host} · 문의: 보드 메인 에이전트_`, '',
   ].join('\n');

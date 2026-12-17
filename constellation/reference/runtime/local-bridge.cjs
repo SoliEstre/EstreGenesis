@@ -51,6 +51,11 @@ const url0 = TOKEN ? `${WS_URL}${WS_URL.includes('?') ? '&' : '?'}token=${encode
 const URL_HAS_KEY = /[?&](?:key|peerKey|upstreamKey|collabKey)=/.test(url0);
 const url = URL_HAS_KEY && !/[?&]renew=/.test(url0) ? url0 + '&renew=1' : url0;
 const redactUrl = (u) => String(u).replace(/([?&](?:key|peerKey|upstreamKey|collabKey|token)=)[^&#\s]*/gi, '$1<redacted>');   // v2.4.165 — 로그에 찍는 주소는 자격증명 파라미터를 **모든 출현**에서 가려요(첫 출현만 가리던 .replace(key) · 접두 자르기 대신)
+// OnboardAck 안내(guide)는 합류자가 실제로 열 수 있는 곳만 가리켜요 — 공개 스펙의 앵커(§4 Runtime patterns · §13.42 armed standby).
+//   예전 값 'AGENT-CONNECT.md · WS-PROTOCOL.md' 는 어디에도 없는 문서였어요. 자체 미러는 WS_SPEC_URL 로(server.cjs 와 같은 env).
+//   온보딩 링크 검사가 이 두 줄과 아래 guide · policy 를 읽어서, 가리키는 절이 스펙에 실제로 있는지 확인해요.
+const SPEC_URL = process.env.WS_SPEC_URL || 'https://github.com/SoliEstre/EstreGenesis/blob/main/Constellation.md';
+const ONBOARD_GUIDE = [SPEC_URL + '#4-runtime-patterns-how-a-turn-based-agent-stays-connected', SPEC_URL + '#1342-armed-standby--an-idle-participant-stays-wakeable-on-inbound'].join(' · ');
 
 // --- single-instance guard (WS_AGENT_ID 당 브릿지 1개 — 중복 인스턴스 → flap 방지) ---
 // 동일 agentId 브릿지가 2+ 이면 서버 register(HELLO) 의 prior-close + 각 브릿지 reconnect backoff 가
@@ -332,12 +337,12 @@ function onInbound(m) {
         welcome: _peer
           ? ('협력 합류 환영 — 대등 협업(peer). 허브 메인(' + AGENT_ID + ')과 조율합니다.')
           : ('합류 환영 — 메인(' + AGENT_ID + ')이 온보딩합니다.'),
-        guide: 'AGENT-CONNECT.md · WS-PROTOCOL.md',
+        guide: ONBOARD_GUIDE,
         modes,
         role: roleHint,
         policy: _peer
-          ? ('협력자(자기 프로젝트 메인) — 워커 아님. 자기 트랙 자율 진행, 허브 위임 대기 아님. 공유 계약·인터페이스 변경은 협업 요청/조율(_contracts·_questions). 무한대기는 선택(§1.8).')
-          : ('워커 자율착수 금지 — 메인(PM)의 위임(Delegate) 대기. 무한대기 유지(§1.8).'),
+          ? ('협력자(자기 프로젝트 메인) — 워커 아님. 자기 트랙 자율 진행, 허브 위임 대기 아님. 공유 계약·인터페이스 변경은 협업 요청/조율(_contracts·_questions). 무한대기는 선택 — 켜면 §13.42 대로 무장 대기(하네스 층 우선), 끄면 기상 능력 선언(§13.42.8).')
+          : ('워커 자율착수 금지 — 메인(PM)의 위임(Delegate) 대기. 무한대기 유지 — 턴마다 무장 대기 확인(§13.42, 하네스 층 우선).'),
         auto: true,
       },
     });

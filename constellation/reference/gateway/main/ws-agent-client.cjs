@@ -24,7 +24,7 @@
  *   transport framing  = `{type:'HELLO'|'SERVER_HELLO', ...}` (bare).
  *   (server.cjs `wscore.event('CUSTOM', {name, value})` builder 와 일관.)
  *
- * 매핑 가이드(WS-PROTOCOL.md §13 참조):
+ * 매핑 가이드(업스트림 WS-PROTOCOL.md §13 — 이 저장소에 없음; 공개 계약은 Constellation.md §2 · §13):
  *   UserPrompt   → 작업 루프의 inbound 큐 → 다음 turn 컨텍스트에 병합
  *   Command/pause·resume → 루프 pause 플래그
  *   Cancel(=UI stop) → interrupt 플래그(예: Hermes 의 set_interrupt())

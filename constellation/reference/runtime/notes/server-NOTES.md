@@ -13,7 +13,7 @@
 | `GET /api/events` (SSE) | `state.json` 변경 감지(`fs.watchFile`) → `event: state` 푸시. 20s ping keep-alive |
 | `POST /api/feedback` | 사용자 피드백을 `feedback.jsonl` 에 append. 첨부 data-URL 은 `feedback-atts/` 로 추출 |
 | `GET /join/<group>?key=` | 외부 협업 합류 — 키 검증 후 동적 온보딩 md (호스트·키 임베드) |
-| `GET <INTEGRATION_DOCS>` | 화이트리스트(WS-PROTOCOL.md / AGENT-CONNECT.md / ws-agent-client.cjs / 대표 .eux / BREW.md) 만 노출 |
+| `GET <INTEGRATION_DOCS>` | 화이트리스트(대표 .eux / BREW.md) 만 노출 — WS-PROTOCOL.md · AGENT-CONNECT.md · ws-agent-client.cjs 항목은 파일이 이 폴더에 없어 뺐어요(온보딩은 공개 스펙 Constellation.md 와 `gateway/main/` 레퍼런스를 링크) |
 | `GET /*` (static) | `public/` 서빙. `path.startsWith(PUBLIC)` 가드로 디렉토리 트래버설 차단 |
 | `UPGRADE /ws` | WS multi-agent relay (다음 절) |
 
@@ -72,7 +72,7 @@ WS 채널 책임:
 
 **추가 보강 = 1건 (silent-disable WARN)**. 그 외는 v2.2.x 시점에 이미 자연 충족.
 
-## §4-bis A2A ack 계층 (WS-PROTOCOL §13.13)
+## §4-bis A2A ack 계층 (Constellation.md §13.13)
 
 > 본 절은 upstream 라이브보드 production 에서 도입된 *송달 3등급 + msgId dedup + liveness probe* 명세를 EG reference 로 spec reflect 한 것. **v2.5.33 갱신 (bundle 007 F5)**: 본 절을 처음 작성한 시점엔 "코드 본문 아직 미반영" 으로 기재됐으나, 그 사이 v2.5.15 / v2.5.18 / v2.5.19 cuts에서 §13.13.2 at-least-once relay 와 commitment-tier `delivered-persist` 가 reference 코드에 모두 반영됨 (`_RELAY_PENDING_MAX` / `_RELAY_THRESHOLD_MS` / `_RELAY_MAX_ATTEMPTS` in server.cjs · bridge inbox-append `AckProcessed{tier:'delivered-persist'}` emit in local-bridge.cjs). NOTES 가 code 보다 stale 했던 갭을 §6 차이표(아래)에서 정정.
 
@@ -132,15 +132,11 @@ RFC6455 의 `0x9` PING / `0xA` PONG 컨트롤 프레임은 transport keepalive (
 │  ├─ <channelKey>.jsonl       ← 채널별 active(메모리 동기) 이벤트
 │  └─ archived/
 │     └─ <channelKey>.jsonl    ← cold (✕ 닫기 → 아카이브, 복원 가능)
-├─ WS-PROTOCOL.md              ← 화이트리스트 노출 (공개 계약 SSoT)
-├─ AGENT-CONNECT.md            ← 화이트리스트 노출 (에이전트 합류 가이드)
 ├─ BREW.md                     ← 화이트리스트 노출 (다운스트림 brew 가이드 — 다운스트림이 자체 작성)
-├─ eux/
-│  ├─ ws-conn-bar.eux          ← 화이트리스트 노출 (대표 .eux 증류 자료)
-│  ├─ ws-tool-card.eux
-│  └─ ws-collab-invite.eux
-└─ examples/
-   └─ ws-agent-client.cjs      ← 화이트리스트 노출 (포팅용 레퍼런스 클라)
+└─ eux/
+   ├─ ws-conn-bar.eux          ← 화이트리스트 노출 (대표 .eux 증류 자료)
+   ├─ ws-tool-card.eux
+   └─ ws-collab-invite.eux
 ```
 
 ### 키 관리 (`ws-keys.json`)

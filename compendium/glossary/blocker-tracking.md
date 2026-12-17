@@ -11,7 +11,7 @@ aliases: [blocker-manifest, periodic-nudge]
 definition:
   text: "The discipline of making 'waiting on external work' observable and time-bounded — a blocker manifest data structure + a periodic BlockerNudge cadence + a 4-tier nudge escalation (polite → explicit → deadline → human). See owner_spec."
 glosses:
-  - { register: expert, text: "blocker manifest + BlockerNudge every N rearm cycles + 4-tier nudge escalation; waiting becomes observable, not silent" }
+  - { register: expert, text: "blocker manifest + BlockerNudge every N nudge periods + 4-tier nudge escalation; waiting becomes observable, not silent" }
   - { register: plain,  text: "when work is stuck waiting on someone else, the system keeps it visible and pings on a schedule instead of quietly stalling" }
 terms:
   - { text: blocker tracking, register: expert, role: preferred,

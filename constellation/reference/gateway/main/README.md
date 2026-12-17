@@ -1,6 +1,6 @@
 # Constellation Gateway Client (Main Reference Implementation)
 
-이 디렉토리는 **Constellation v2.2.x reference/gateway/main/** 트랙을 위한 *generic deps-0 Node 자율 런타임 어댑터* 의 참조 구현입니다. upstream 운영 중인 `ws-agent-client.cjs`(WS-PROTOCOL §13.11 의 deps-0 reference clent) 를 그대로 옮기되, host-side 통합 원칙(echoHeader 헬퍼·telemetry 제외·silent-disable WARN·2축 분담)을 보강했습니다.
+이 디렉토리는 **Constellation v2.2.x reference/gateway/main/** 트랙을 위한 *generic deps-0 Node 자율 런타임 어댑터* 의 참조 구현입니다. upstream 운영 중인 `ws-agent-client.cjs`(업스트림 WS-PROTOCOL §13.11 의 deps-0 reference client — 그 문서는 이 저장소에 없고, 대응 계약은 Constellation.md §2) 를 그대로 옮기되, host-side 통합 원칙(echoHeader 헬퍼·telemetry 제외·silent-disable WARN·2축 분담)을 보강했습니다.
 
 `gateway/hermes/`(Python asyncio 자율 런타임 결합 케이스) 와 **두 시각 공존** 구조 — 다운스트림이 자기 stack 에 맞게 *generic 골격*(여기) 또는 *실 결합 사례*(hermes) 를 골라 참조합니다.
 
@@ -20,7 +20,7 @@
 ### ✅ 보존된 핵심 골격 (Preserved Core)
 
 1. **Connection lifecycle (Axis A)**: `connect()` → `onopen` HELLO → `READY` (서버 SERVER_HELLO 이후) → `onclose` exponential backoff(500ms → cap 8000ms) 자동 재연결.
-2. **HELLO handshake (WS-PROTOCOL §13.11)**: `agentId`/`clientId`/`agentName`/`role`/`protocolVersion: '0.3'`/`capabilities` 명시. token / upstreamKey 는 query string 으로(`?token=...` · `?upstreamKey=...`).
+2. **HELLO handshake (Constellation.md §2 step 2)**: `agentId`/`clientId`/`agentName`/`role`/`protocolVersion: '0.3'`/`capabilities` 명시. token / upstreamKey 는 query string 으로(`?token=...` · `?upstreamKey=...`).
 3. **AG-UI ergonomic outbound** (`out` 객체): `runStarted/Finished/Error`/`step`/`text`(start·content·end)/`say`(짧은 한 줄)/`tool`(call_start·result)/`accepted`/`handoffReady`.
 4. **Inbound 큐 적재** (`inbox`): `UserPrompt`/`Command`/`Cancel`/`HandoffRequested` 는 큐에 적재만, 작업 루프를 직접 인터럽트하지 않음.
 5. **safe-point drain** (`drainInbox`): turn 경계에서 큐 비우고 다음 turn 컨텍스트에 병합.
@@ -114,7 +114,7 @@ optional 환경변수 누락 시 *silent* 폴백 대신 한 줄 WARN. 새 option
 
 ---
 
-## 5-bis. 📮 A2A ack 계층 (WS-PROTOCOL §13.13) — gateway-client 책임
+## 5-bis. 📮 A2A ack 계층 (Constellation.md §13.13) — gateway-client 책임
 
 > 본 절은 메인 라이브보드 production 의 §13.13 송달 3등급(delivered/read/processed) 명세를 EG reference gateway-client 영역으로 spec reflect. 현 `ws-agent-client.cjs` 코드 본문은 미반영(자연 보강 후보) — invariant 만 박제.
 
@@ -156,8 +156,8 @@ optional 환경변수 누락 시 *silent* 폴백 대신 한 줄 WARN. 새 option
 - `gateway-client.eux` `@machine` (`connState` / `turnState`) ↔ 본 어댑터의 Axis A / Axis B.
 - `Constellation.md §4` watch-state discipline silent-disable WARN ↔ §9 WARN 라인.
 - `server.cjs wscore.event('CUSTOM', {name, value})` envelope convention ↔ `out` 객체 / `replyTo` 의 CUSTOM-wrap (HELLO 만 bare transport framing).
-- WS-PROTOCOL §13.8 reply-window pairing ↔ `replyTo` 의 echoHeader (heuristic 폴백 없이 명시 pairing).
-- WS-PROTOCOL §13.13 ack 계층 ↔ 5-bis 절 invariants(msgId 자동 부여 / dedup watermark / Ack(delivered) 흡수 / AckProcessed host emit / Ping is liveness probe not retransmit / no-auto-pong).
+- Constellation.md §2 (A2A replies) reply-window pairing ↔ `replyTo` 의 echoHeader (heuristic 폴백 없이 명시 pairing).
+- Constellation.md §13.13 ack 계층 ↔ 5-bis 절 invariants(msgId 자동 부여 / dedup watermark / Ack(delivered) 흡수 / AckProcessed host emit / Ping is liveness probe not retransmit / no-auto-pong).
 
 ---
 
