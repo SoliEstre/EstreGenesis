@@ -120,6 +120,29 @@ Precedence: unread > unknown > clean > skipped — one clean channel beside skip
 
 Per channel it reports `inbox`, `cursorFile`, `cursor`, `total`, `unreadMeaningful[] {idx, name, from, source, at, why}` (no bodies), `owner {sessionId, role} | null`, `rotatedSuspect`, `agentId`, `selfAgentId`, `outbox`, `outboxCursor` (path, or `"memory"` for local-bridge), `outboxPending`, `undelivered`, and the bridge kind. Cursor unit and the reasoning behind each status: `Constellation.md` §13.16.6 («The cursor's unit — non-empty lines»). Tests: `node --test inbox-status.test.cjs`.
 
+## Waiting for inbound — `inbox-wait.cjs` (background mode)
+
+The probe only looks at turn end; it does not wake an idle session. `inbox-wait.cjs` is the waiting half: started as a background command, it polls the channels this session owns and **ends when meaningful inbound arrives** — the process ending is what wakes the session. After handling the wake, start it again with the same command.
+
+```bash
+node <dir>/inbox-wait.cjs --once [--max-sec 21600] [--session <id>] [--project <dir>]
+node <dir>/inbox-wait.cjs --status          # resolved config, owned channels, own cursors (no values)
+node <dir>/inbox-wait.cjs --show-last       # full bodies of the last wake, secrets masked
+```
+
+| Exit | Meaning |
+|---|---|
+| 0 | wake — a meaningful batch was printed: channel, line number, name, sender, why (never values) and one `read:` command |
+| 3 | heartbeat — `--max-sec` passed with nothing to wake for |
+| 4 | the `--also` command exited 0 |
+| 5 | not armed — no config, no channel owned by this session, invalid config, or the classifier could not be loaded (reason on stderr) |
+| 1 | usage error |
+
+- **Opt-in by file.** Without `.agent/inbox-watch.json` (or `INBOX_WATCH_CONFIG`) it watches nothing and exits 5. The config lists the inbox files and, optionally, the probe's surfaced-cursor file of each (read only, for a one-line backlog summary at first arm), the agent id for the «addressed to me» branch, the coalescing window (default 4 s) and the hourly wake budget (default 12). Ownership follows the session registry the probe uses (register-all).
+- **One classifier.** A line wakes it exactly when this folder's `pre-send-probe.cjs` says it is meaningful (§13.16.9: the enumerated floor ∪ addressed to me − transport/telemetry). No configuration can point at another classifier.
+- **Its own cursor, by bytes.** State lives under `.agent/.inbox-watch-state/<session>/` (keep it out of version control). The probe's surfaced cursor is never written — a wake is a pointer, not a read; reading and advancing stay with the reader (§13.16.10). Truncation, rotation and atomic rewrites are detected from the consumed bytes, not from line counts, and old lines are not replayed.
+- **Engine.** `inbox-watch-core.cjs` (Node built-ins only, never throws) carries the contract in its header. Both files ship as byte-identical copies in the Constellation plugin's `hooks/`; this version runs only in background mode — a Stop-hook mode is reserved and exits 0 silently.
+
 ## Provenance
 
 Codified per `feedback_pre_send_inbound_check.md` cycle-end probe section + `Constellation.md §13.16.10` v2.5.2 cycle-end extension.
