@@ -168,7 +168,7 @@ async function caseWake(dir) {
 }
 pinned('--once wakes (exit 0) with line · name · sender · why, no values; the printed read command shows the masked bodies; re-arm stays quiet', caseWake, [
   ['wake exits non-zero', [['inbox-wait.cjs', 'const EXIT = { wake: 0,', 'const EXIT = { wake: 2,']]],
-  ['commit skipped (re-arm re-wakes)', [['inbox-wait.cjs', '      w.commit(r.wake);\n', '']]],
+  ['commit skipped (re-arm re-wakes)', [['inbox-wait.cjs', "      process.stdout.write(r.wake.text + '\\n');\n      w.commit(r.wake);\n", "      process.stdout.write(r.wake.text + '\\n');\n"]]],
 ]);
 
 for (const where of [{ label: 'plugin copy', dir: PLUGIN_HOOKS }]) {
@@ -219,7 +219,7 @@ pinned('not joined: no config → --once exits 5 with empty stdout; hook mode pr
   assert.ok(!fs.existsSync(p.stateRoot) && !fs.existsSync(p2.stateRoot), 'state written while not armed');
 }, [
   ['not armed exits 0', [['inbox-wait.cjs', 'err(`[inbox-wait] not armed — ${why}`);\n    process.exitCode = EXIT.notArmed;', 'err(`[inbox-wait] not armed — ${why}`);\n    process.exitCode = EXIT.wake;']]],
-  ['hook mode talks', [['inbox-wait.cjs', "  if (o.mode === 'hook') return;", "  if (o.mode === 'hook') { err('[inbox-wait] hook mode'); return; }"]]],
+  ['hook mode talks', [['inbox-wait.cjs', '  if (!optedIn(env.INBOX_WAIT)) return;', "  if (!optedIn(env.INBOX_WAIT)) { err('[inbox-wait] hook mode'); return; }"]]],
 ]);
 
 pinned('--status: resolved config, channels and cursors — no values, read-only (no state written)', (dir) => {

@@ -63,8 +63,9 @@
 //     ],
 //     "coalesceMs": 4000,                       // 0..60000
 //     "wakeBudgetPerHour": 12,                  // 1..3600
-//     "agentSessions": ".agent-sessions.json"   // session registry (default: opts.agentSessions, env AGENT_SESSIONS_PATH,
+//     "agentSessions": ".agent-sessions.json",  // session registry (default: opts.agentSessions, env AGENT_SESSIONS_PATH,
 //                                               //   then <project>/, then up to four folders above each configured inbox)
+//     "guard": { "mode": "notice", "markers": ["my-waiter"] }  // read by watch-guard.cjs, not by this core
 //   }
 // Ownership (register-all, the probe's session routing): when the registry has workers, a channel is watched only by
 //   the session that lists it in its `ownInboxes`; that session's other `ownInboxes` are watched as well. An unregistered
@@ -74,6 +75,7 @@
 // Node built-ins only.
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
@@ -95,7 +97,7 @@ const PROBE_FILE = path.join(__dirname, 'pre-send-probe.cjs');
 const CLI_FILE = path.join(__dirname, 'inbox-wait.cjs');
 const GUARD_RE = /^if \(require\.main === module\)/m;
 const EXPORT_RE = /^module\.exports = \{[^}]*\bclassifyMeaningful\b/m;
-const KNOWN_KEYS = new Set(['selfAgentId', 'channels', 'coalesceMs', 'wakeBudgetPerHour', 'agentSessions']);
+const KNOWN_KEYS = new Set(['selfAgentId', 'channels', 'coalesceMs', 'wakeBudgetPerHour', 'agentSessions', 'guard']);   // guard: read by watch-guard.cjs
 const CHANNEL_KEYS = new Set(['inbox', 'label', 'cursorFile', 'selfAgentId']);
 const HEX64 = /^[0-9a-f]{64}$/;
 const LINE_KEY_RE = /^[0-9a-f]{32}$/;
@@ -569,7 +571,7 @@ function readCommandFor(w) {
 }
 
 // ── the watcher ─────────────────────────────────────────────────────────────
-// createWatcher({ env, cwd, projectDir, sessionId, configFile, agentSessions, scanCapBytes }) → {
+// createWatcher({ env, cwd, projectDir, sessionId, configFile, agentSessions, scanCapBytes, rebaseBehindSurfaced }) → {
 //   status: 'absent' | 'error' | 'not-armed' | 'armed', notes, errors, channels, skipped, ...,
 //   tick(wallMs, monoMs) → { wake | null, notes, scans:[{label, bytesRead}], pending, held }
 //     wallMs: the hourly budget bucket · monoMs: the coalescing window (a monotonic clock; defaults to wallMs),
@@ -621,6 +623,17 @@ function createWatcher(opts = {}) {
   // armed
   const channels = w.channels;
   const st = loadState(w.stateDir);
+  // opts.rebaseBehindSurfaced (the Stop-hook re-arm): a channel whose saved cursor is behind the probe's surfaced cursor
+  //   arms as a first arm — the lines the probe has already delivered at this turn end do not wake the watcher again;
+  //   only lines after the surfaced cursor count (as the backlog summary). A cursor at or ahead of it is kept.
+  if (opts.rebaseBehindSurfaced) {
+    for (const ch of channels) {
+      const cur = st.cursors[ch.key];
+      if (!cur || cur.lineNo == null || !ch.cursorFile) continue;
+      const surfaced = readSurfacedCursor(ch.cursorFile);
+      if (surfaced != null && surfaced > cur.lineNo) delete st.cursors[ch.key];
+    }
+  }
   let pending = [], pendingNotices = [], pendingSince = null, notesSinceWake = [];
   const rebase = new Set();
   for (const ch of channels) {
@@ -801,7 +814,59 @@ function readLast(opts = {}) {
   }
 }
 
+// What a watcher that is not armed means to a hook — one rule for the Stop-hook watcher and the turn-end guard:
+//   null = armed · { fatal: false } = nothing for this session to watch (not joined, or every configured channel
+//   belongs to another session or this session is not registered) · { fatal: true, reason } = a problem a person has
+//   to fix (invalid config, classifier unavailable, no channel configured, a configured channel no session owns).
+function armProblem(w) {
+  if (!w || w.status === 'armed') return null;
+  if (w.status === 'absent') return { fatal: false, reason: 'not joined' };
+  if (w.status === 'not-armed') {
+    const skipped = Array.isArray(w.skipped) ? w.skipped : [];
+    if (!skipped.length) return { fatal: true, reason: 'no channel configured' };
+    const orphan = skipped.filter((s) => s.why === 'no-registered-owner');
+    if (orphan.length) return { fatal: true, reason: 'no registered session owns ' + orphan.map((s) => s.label).join(', ') };
+    return { fatal: false, reason: 'no channel owned by this session' };
+  }
+  return { fatal: true, reason: clip((w.errors || []).join('; ') || 'watcher setup failed', 300) };
+}
+
+// Hook-route gates — one rule for the Stop-hook watcher (inbox-wait.cjs, hook mode) and the turn-end guard, so the guard
+//   expects a hook generation exactly when the hook would start one:
+//   optedIn(v)                    env INBOX_WAIT is 1/true
+//   unattended(env)               CLAUDE_CODE_SESSION_ATTENDED=0; without that variable (an older harness), only a
+//                                 KNOWN non-interactive CLAUDE_CODE_ENTRYPOINT — sdk-cli (`claude -p`), sdk-ts, sdk-py
+//                                 (the Agent SDKs). An entrypoint not in that list (a new attended host) is not read as
+//                                 unattended: standing down there would silence both the hook and the guard with no sign.
+//                                 (A `claude -p` run waits for its asyncRewake hooks, so the hook must not hold it.)
+//   committedOptInOnly(dir, env)  INBOX_WAIT is set only in the committed <dir>/.claude/settings.json (whose `env` reaches
+//                                 every collaborator) — not in .claude/settings.local.json nor the user settings
+//                                 (<CLAUDE_CONFIG_DIR or ~/.claude>/settings.json)
+//   hookRouteOn(env, dir, sid)    optedIn && a session id && !unattended && !committedOptInOnly — the hook starts a
+//                                 generation exactly when this is true (no session id: no per-session generation)
+const NON_INTERACTIVE_ENTRYPOINTS = new Set(['sdk-cli', 'sdk-ts', 'sdk-py']);
+const optedIn = (v) => /^(1|true)$/i.test(String(v == null ? '' : v).trim());
+function readJsonFile(file) { try { return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); } catch (_) { return undefined; } }
+const settingsOptIn = (file) => { const j = readJsonFile(file); return j !== null && typeof j === 'object' && j.env !== null && typeof j.env === 'object' && optedIn(j.env.INBOX_WAIT); };
+const samePath = (a, b) => { const x = path.resolve(a), y = path.resolve(b); return process.platform === 'win32' ? x.toLowerCase() === y.toLowerCase() : x === y; };
+function unattended(env) {
+  if (env.CLAUDE_CODE_SESSION_ATTENDED === '1') return false;
+  if (env.CLAUDE_CODE_SESSION_ATTENDED === '0') return true;
+  return NON_INTERACTIVE_ENTRYPOINTS.has(env.CLAUDE_CODE_ENTRYPOINT);
+}
+function committedOptInOnly(projectDir, env) {
+  const committed = path.join(projectDir, '.claude', 'settings.json');
+  const userDir = env.CLAUDE_CONFIG_DIR ? path.resolve(env.CLAUDE_CONFIG_DIR) : path.join(os.homedir(), '.claude');
+  const userFile = path.join(userDir, 'settings.json');
+  if (samePath(committed, userFile)) return false;   // the project is the home folder: that file is the user's own
+  if (!settingsOptIn(committed)) return false;
+  return !(settingsOptIn(path.join(projectDir, '.claude', 'settings.local.json')) || settingsOptIn(userFile));
+}
+const hookRouteOn = (env, projectDir, sessionId) => optedIn(env.INBOX_WAIT) && typeof sessionId === 'string' && sessionId !== ''
+  && !unattended(env) && !committedOptInOnly(projectDir, env);
+
 module.exports = {
-  createWatcher, readLast, resolveConfig, resolveChannels, loadClassifier, sessionKey, stateDirFor,
+  createWatcher, readLast, armProblem, resolveConfig, resolveChannels, loadClassifier, sessionKey, stateDirFor,
+  optedIn, unattended, committedOptInOnly, hookRouteOn,
   SCAN_CAP_BYTES, DEFAULT_COALESCE_MS, DEFAULT_WAKE_BUDGET_PER_HOUR, PROBE_FILE, CONFIG_ENV, STATE_DIRNAME,
 };
