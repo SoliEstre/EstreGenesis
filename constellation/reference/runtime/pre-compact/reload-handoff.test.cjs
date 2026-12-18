@@ -295,7 +295,7 @@ test('G4 negative: a mutant without the card cut is unbounded when markers are m
   assert.ok(out.length <= HOOK_CAP);
   assert.ok(!out.includes('compact-handoff — compact 생존 카드'), 'expected the fallback without card');
   const m2 = mutant('no-card-cut-no-guard', 'if (body.length > room) {', 'if (false) {');
-  fs.writeFileSync(m2, fs.readFileSync(m2, 'utf8').replace('if (stdout.length > HOOK_CAP) stdout', 'if (false) stdout'));
+  fs.writeFileSync(m2, fs.readFileSync(m2, 'utf8').replace('if (stdout.length > CAP) stdout', 'if (false) stdout'));
   const out2 = runScript(m2, { file: f }).text;
   assert.throws(() => assertOversize(out2, { langLine: LANG_KO, headlines: HEAD_KO, file: f, markers: false }), /hook cap/);
   t.diagnostic(`no-cut mutant output: ${out2.length} characters`);
@@ -401,7 +401,7 @@ test('G3 negative: V0 and a mutant print on the plugin route when the file is mi
   const missing = path.join(TMP, 'nope2', 'compact-handoff.md');
   const v0 = runScript(V0, { file: missing, args: ['--plugin'] });
   assert.ok(v0.stdout.length > 0, 'V0 should print a notice');
-  const m = mutant('missing-prints', "if (code === 'ENOENT' || code === 'ENOTDIR') return { stdout: '', stderr: '' };", '');
+  const m = mutant('missing-prints', "if (code === 'ENOENT' || code === 'ENOTDIR') return wrap({ stdout: '', stderr: '' });", '');
   const mo = runScript(m, { file: missing, args: ['--plugin'] });
   assert.ok(mo.stdout.length > 0, 'mutant should print');
   // without the plugin manifest next to it, the location rule does not fire

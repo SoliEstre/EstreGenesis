@@ -82,8 +82,28 @@ try { const o = JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); if (o && typeof 
 
 const projDir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const cfgPath = process.env.CONTEXT_WATCH_FILE || path.join(projDir, '.agent', 'context-watch.json');
+// reanchor-guard.cjs beside this file carries the peer layer and the one card-location function every hook
+// shares. Optional: without it the single-peer reading below runs (and a repository with peer registrations
+// is told so on stderr — never a silent downgrade).
+let RG = null;
+try { const m = require('./reanchor-guard.cjs'); if (m && typeof m.handoffPaths === 'function' && typeof m.peerMode === 'function') RG = m; } catch {}
+const PM = RG ? RG.peerMode(projDir) : { multi: false };
 let cfg = {};
-try { const o = JSON.parse(fs.readFileSync(cfgPath, 'utf8')); if (o && typeof o === 'object' && !Array.isArray(o)) cfg = o; } catch {}
+if (!process.env.CONTEXT_WATCH_FILE && PM.multi) {
+  // Multi-peer: this peer's view (peer keys over common; the common handoffPath(s) are not inherited).
+  try { const r = PM.ps.resolve(projDir, 'context-watch', {}); if (r.value && typeof r.value === 'object' && !Array.isArray(r.value)) cfg = r.value; }
+  catch (e) { try { process.stderr.write('[context-watch] peer config unreadable (' + String((e && e.code) || 'error') + ') — defaults used\n'); } catch {} }
+} else {
+  try { const o = JSON.parse(fs.readFileSync(cfgPath, 'utf8')); if (o && typeof o === 'object' && !Array.isArray(o)) cfg = o; } catch {}
+  if (!RG) {
+    try {
+      const pd = path.join(projDir, '.agent', 'peers');
+      if (fs.readdirSync(pd, { withFileTypes: true }).some((d) => d.isDirectory() && !d.name.startsWith('.') && fs.existsSync(path.join(pd, d.name, 'peer.json')))) {
+        process.stderr.write('[context-watch] reanchor-guard.cjs (peer layer) could not be loaded but .agent/peers/*/peer.json exists — single-peer paths used\n');
+      }
+    } catch {}
+  }
+}
 if (cfg.enabled === false) process.exit(0);
 const threshold = Number(cfg.threshold) > 0 ? Number(cfg.threshold) : 0.75;
 const cfgWindow = Number(cfg.window) > 0 ? Number(cfg.window) : 200000;
@@ -105,7 +125,9 @@ function reanchorHandoff() {
 function listHandoffs() {
   const env = process.env.CONTEXT_WATCH_HANDOFF_PATHS;
   let list = [];
-  if (typeof env === 'string' && env.trim()) list = cleanList(env.split(path.delimiter));
+  // The order lives in reanchor-guard.cjs handoffPaths({ for: 'watch' }) — the copy below is its fallback.
+  if (RG) { try { list = cleanList(RG.handoffPaths(projDir, { for: 'watch', watchCfg: cfg }).files); } catch { list = []; } }
+  if (!list.length && typeof env === 'string' && env.trim()) list = cleanList(env.split(path.delimiter));
   if (!list.length) list = cleanList(cfg.handoffPaths);
   if (!list.length) list = cleanList(cfg.handoffPath);
   if (!list.length) list = cleanList(reanchorHandoff());   // the card reload-handoff.cjs and reanchor-guard.cjs use

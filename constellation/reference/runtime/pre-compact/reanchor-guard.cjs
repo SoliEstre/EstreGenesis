@@ -122,19 +122,104 @@ function labelsFor(prof, cfg) {
 }
 const cfgErr = (L, label) => `(${L.cfgError}: ${clip(String(label), 60)})`;
 
-// ---- config location (shared with reload-handoff) ---------------------------------------------
+// ---- peer layer (peer-scope.cjs beside this file) -----------------------------------------------
+// A repository with no peer registration behaves exactly as before. With registrations (multi-peer), the
+// config is resolved per peer and the card defaults to the peer's own. If the resolver cannot be loaded
+// while registrations exist, the single-peer paths are used and that is said once on stderr — never a
+// silent downgrade.
+let peerMod;
+function peerScope() {
+  if (peerMod !== undefined) return peerMod;
+  peerMod = null;
+  for (const rel of ['./peer-scope.cjs', '../pre-compact/peer-scope.cjs']) {
+    try { const m = require(rel); if (m && typeof m.mode === 'function' && typeof m.peerPath === 'function') { peerMod = m; break; } } catch { /* next */ }
+  }
+  return peerMod;
+}
+const warned = new Set();
+function warnOnce(key, msg) { if (warned.has(key)) return; warned.add(key); try { process.stderr.write(msg + '\n'); } catch { /* no stderr */ } }
+function hasRegistrations(proj) {
+  try { return fs.readdirSync(path.join(proj, '.agent', 'peers'), { withFileTypes: true }).some((d) => d.isDirectory() && !d.name.startsWith('.') && fs.existsSync(path.join(proj, '.agent', 'peers', d.name, 'peer.json'))); } catch { return false; }
+}
+// { multi, ps } — never throws.
+function peerMode(proj) {
+  const ps = peerScope();
+  if (!ps) {
+    if (hasRegistrations(proj)) warnOnce('missing', '[peer-scope] peer-scope.cjs could not be loaded but .agent/peers/*/peer.json exists — using single-peer paths');
+    return { multi: false, ps: null };
+  }
+  try { return { multi: ps.mode(proj) === 'multi', ps }; } catch { return { multi: false, ps: null }; }
+}
+// This checkout's registered agentId in a multi-peer repository, else null (no name, ambiguous, unregistered).
+function peerAgentId(proj, env = process.env) {
+  const { multi, ps } = peerMode(proj);
+  if (!multi) return null;
+  try {
+    const w = ps.peerName(proj, env);
+    if (!w.name || w.ambiguous || !ps.validName(w.name)) return null;
+    const id = readJson(path.join(proj, '.agent', 'peers', w.name, 'peer.json'));
+    return id && id.peer === w.name && typeof id.agentId === 'string' && id.agentId ? id.agentId : null;
+  } catch { return null; }
+}
+
+// ---- config location (shared with reload-handoff and context-watch) ----------------------------
 // REANCHOR_CONFIG → <project>/.agent/reanchor.json.
 function configPath(proj, env = process.env) { return (env && env.REANCHOR_CONFIG) || path.join(proj, '.agent', 'reanchor.json'); }
-// The standing-card source: config `handoff` (relative to the project) → .agent/compact-handoff.md.
-function handoffPath(proj, cfg) {
-  const h = cfg && typeof cfg.handoff === 'string' && cfg.handoff.trim() ? cfg.handoff.trim() : path.join('.agent', 'compact-handoff.md');
-  return path.resolve(proj, h);
+const DEFAULT_CARD = path.join('.agent', 'compact-handoff.md');
+const cleanList = (v) => (Array.isArray(v) ? v : (typeof v === 'string' ? [v] : [])).filter((p) => typeof p === 'string').map((p) => p.trim()).filter(Boolean);
+// Where the standing card is — one function for every hook. Each purpose keeps the order its hook always had;
+// what lives here once is the peer layer: in a multi-peer repository a location read from the common layer is
+// not used (the resolver drops it), and the default is the peer's own card, or the holding area for a checkout
+// with no usable name (unclaimed: true, so the caller can say so first).
+//   reload    reload-handoff · pre-compact-snapshot: HANDOFF_PATH → reanchor `handoff` → default
+//   reanchor  this guard's card: reanchor `handoff` → default
+//   watch     context-watch (opt.watchCfg = its resolved config): CONTEXT_WATCH_HANDOFF_PATHS → `handoffPaths`
+//             → `handoffPath` → reanchor `handoff` → default; entries are returned as written (relative or not)
+// → { files: [string], unclaimed, reason } — never throws. `files` keeps each hook's exact string form.
+function handoffPaths(proj, opt = {}) {
+  const env = opt.env || process.env;
+  const purpose = opt.for || 'reload';
+  const cfgOf = () => (opt.cfg !== undefined ? opt.cfg : resolveConfig(proj, env).cfg);
+  const fixed = (files) => ({ files, unclaimed: false, reason: null });
+  try {
+    if (purpose === 'watch') {
+      const e = env.CONTEXT_WATCH_HANDOFF_PATHS;
+      let l = typeof e === 'string' && e.trim() ? cleanList(e.split(path.delimiter)) : [];
+      const wc = isObj(opt.watchCfg) ? opt.watchCfg : {};
+      if (!l.length) l = cleanList(wc.handoffPaths);
+      if (!l.length) l = cleanList(wc.handoffPath);
+      if (!l.length) { const c = cfgOf(); if (c && typeof c.handoff === 'string') l = cleanList(c.handoff); }
+      if (l.length) return fixed(l);
+    } else {
+      if (purpose === 'reload' && env.HANDOFF_PATH) return fixed([env.HANDOFF_PATH]);
+      const c = cfgOf();
+      if (c && typeof c.handoff === 'string' && c.handoff.trim()) return fixed([path.resolve(proj, c.handoff.trim())]);
+    }
+    const { multi, ps } = peerMode(proj);
+    if (multi) {
+      const r = ps.peerPath(proj, 'compact-handoff', { env });
+      const f = purpose === 'watch' ? path.relative(proj, r.path).split(path.sep).join('/') : r.path;
+      return { files: [f], unclaimed: !!r.unclaimed, reason: r.reason || null };
+    }
+  } catch { /* fall through to the default */ }
+  return fixed([purpose === 'watch' ? DEFAULT_CARD.split(path.sep).join('/') : (purpose === 'reload' ? path.join(proj, DEFAULT_CARD) : path.resolve(proj, DEFAULT_CARD))]);
 }
-// { path, cfg (object or null), enabled, handoff } — never throws.
+// The standing-card source for this guard (kept for callers of the earlier export).
+function handoffPath(proj, cfg) { return handoffPaths(proj, { for: 'reanchor', cfg: cfg || null }).files[0]; }
+// { path, cfg (object or null), enabled, handoff } — never throws. REANCHOR_CONFIG names one file and is read
+// as-is (an explicit path is not merged). Otherwise, in a multi-peer repository, the config is the peer's
+// resolved view (peer keys over common; the common `handoff` is not inherited).
 function resolveConfig(proj, env = process.env) {
   const p = configPath(proj, env);
-  const j = readJson(p);
-  const cfg = isObj(j) ? j : null;
+  let cfg = null;
+  const pm = env && env.REANCHOR_CONFIG ? { multi: false } : peerMode(proj);
+  if (pm.multi) {
+    try { const r = pm.ps.resolve(proj, 'reanchor', { env }); cfg = isObj(r.value) ? r.value : null; }
+    catch (e) { warnOnce('corrupt', '[peer-scope] reanchor config unreadable in this peer layer (' + String((e && e.code) || 'error') + ') — re-anchoring is off until it parses'); cfg = null; }
+  } else {
+    const j = readJson(p);
+    cfg = isObj(j) ? j : null;
+  }
   return { path: p, cfg, enabled: !!cfg && cfg.enabled !== false, handoff: handoffPath(proj, cfg) };
 }
 function userSettingsPath() { return path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'settings.json'); }
@@ -156,8 +241,13 @@ function loadContext(proj, opt = {}) {
     langDecl = { value: cfg.language.trim(), from: process.env.REANCHOR_CONFIG ? 'REANCHOR_CONFIG' : '.agent/reanchor.json' };
   }
   const PROF = langDecl ? profileFor(langDecl.value) : null;
+  // Multi-peer only (null otherwise, so a single-peer digest is unchanged): this checkout's agentId for the
+  // {agentId} placeholder, and its own charter, which standingFrom reads before the common documents.
+  let charter = null;
+  const pm = peerMode(proj);
+  if (pm.multi) { try { const r = pm.ps.peerPath(proj, 'peer-charter', {}); if (!r.unclaimed && fs.existsSync(r.path)) charter = r.path; } catch { /* none */ } }
   return {
-    proj, cfg, langDecl, PROF, sid: opt.sid || null,
+    proj, cfg, langDecl, PROF, sid: opt.sid || null, agentId: peerAgentId(proj), charter,
     L: labelsFor(PROF, cfg),
     TH: { threshold: num(cfg.threshold, 0.15), minUnits: num(cfg.minUnits, 25) },
     COOLDOWN_MS: num(cfg.cooldownMin, num(cfg.cooldownMinutes, 10)) * 60e3,
@@ -221,10 +311,14 @@ function derivedStanding(ctx) {
       if (!keys) { out.push(cfgErr(L, `${label} keys`)); return; }
       let doc; try { doc = fs.readFileSync(path.resolve(proj, src.file), 'utf8'); } catch { out.push(`(${src.file}: ${L.fileMissing})`); return; }
       const lines = doc.split(/\r?\n/);
+      // Multi-peer: this peer's charter answers first; the common document answers what the charter does not say.
+      let own = [];
+      if (ctx.charter) { try { own = fs.readFileSync(ctx.charter, 'utf8').split(/\r?\n/); } catch { own = []; } }
       for (const key of keys) {
         try {
           if (typeof key !== 'string' || !key) { out.push(cfgErr(L, `${label} keys`)); continue; }
-          const hit = lines.find((l) => l.trimStart().startsWith(`- **${key}**`));
+          const starts = (l) => l.trimStart().startsWith(`- **${key}**`);
+          const hit = own.find(starts) || lines.find(starts);
           if (!hit) { out.push(`${key}: (${src.file} ${L.missing} — ${L.fix})`); continue; }
           let body = stripExamples(hit.replace(/^\s*-\s*\*\*[^*]+\*\*\s*[:：]?\s*/, ''), deny);
           const cut = body.search(cutRe);
@@ -248,8 +342,11 @@ function markerPath(ctx, p) {
   let s = String(p);
   if (s.includes('{boardDir}')) { const b = boardDir(ctx.proj); if (!b) return null; s = s.split('{boardDir}').join(b); }
   if (s.includes('{session_id}')) s = s.split('{session_id}').join(safeId(ctx.sid));
+  s = withAgentId(ctx, s);
   return path.resolve(ctx.proj, s);
 }
+// {agentId} → this checkout's registered agentId (multi-peer). Single-peer, or no value: left as written.
+function withAgentId(ctx, s) { return ctx.agentId && String(s).includes('{agentId}') ? String(s).split('{agentId}').join(ctx.agentId) : s; }
 function echoLevel(raw, agent) {
   let m; try { m = JSON.parse(raw); } catch { return 'off'; }
   const e = m && typeof m === 'object' ? m[agent] : undefined;
@@ -268,7 +365,7 @@ function markerLine(ctx, m) {
   let raw = null; let stat = null;
   if (abs) { try { raw = fs.readFileSync(abs, 'utf8'); stat = fs.statSync(abs); } catch { raw = null; } }
   const age = m.mtimeAgeSec && stat ? ` age=${Math.max(0, Math.round((Date.now() - stat.mtimeMs) / 1000))}s` : '';
-  if (m.kind === 'echo-mode') return `${m.label}: ${raw === null ? 'off' : echoLevel(raw, m.agent || process.env.ECHO_AGENT_ID || 'agent')}${age}`;
+  if (m.kind === 'echo-mode') return `${m.label}: ${raw === null ? 'off' : echoLevel(raw, (m.agent && withAgentId(ctx, m.agent)) || process.env.ECHO_AGENT_ID || 'agent')}${age}`;
   if (raw === null) return `${m.label}: (${ctx.L.absent}${m.absentMeans !== undefined ? ` = ${m.absentMeans}` : ''})`;
   if (!fields.length) return `${m.label}: on${age}`;
   let j; try { j = JSON.parse(raw); } catch { return `${m.label}: (JSON ✗)`; }
@@ -650,7 +747,8 @@ if (require.main === module) {
 }
 module.exports = {
   loadContext, buildDigest, safeDigest, readCard, locateCard, derivedStanding, toggleLines, stripExamples, markerLine,
-  boardDir, echoLevel, labelsFor, LABELS, configPath, handoffPath, resolveConfig, stateDir, safeId, gc,
+  boardDir, echoLevel, labelsFor, LABELS, configPath, handoffPath, handoffPaths, resolveConfig, stateDir, safeId, gc,
+  peerMode, peerAgentId,
   measure, verdict, profileFor,
   DIGEST_HARD_CAP, INJECT_HARD_CAP, CARD_START, CARD_END, CARD_START_RE, CARD_END_RE, BOARD_DIRS, STATE_NAME_RE,
 };

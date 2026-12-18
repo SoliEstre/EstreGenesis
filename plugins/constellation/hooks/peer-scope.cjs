@@ -86,6 +86,7 @@ function readLayer(file) {
   try { return JSON.parse(txt); } catch (e) { throw err('PEER_LAYER_CORRUPT', file + ' — ' + e.message); }
 }
 function readJsonLoose(file) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return null; } }
+function readText(file) { try { return fs.readFileSync(file, 'utf8'); } catch (_) { return null; } }
 function peersDir(root) { return path.join(root, '.agent', 'peers'); }
 function validName(n) { return typeof n === 'string' && NAME_RE.test(n) && !RESERVED.has(n); }
 
@@ -143,10 +144,12 @@ function resolve(root, name, opts) {
   if (s.cls === 'state' || s.cls === 'flag') throw err('SURFACE_IS_STATE', name + ' — use peerPath()');
   const m = mode(root);
   const cFile = commonFile(root, s, opts.unit);
-  if (m === 'single') { const raw = readJsonLoose(cFile); return { mode: m, peer: null, value: raw, provenance: null }; }
+  const text = !/\.json$/i.test(s.path);   // a text surface (a charter) is returned as text, never parsed
+  if (m === 'single') { const raw = text ? readText(cFile) : readJsonLoose(cFile); return { mode: m, peer: null, value: raw, provenance: null }; }
   const w = who(root, opts);
   if (w.name != null && !validName(w.name)) throw err('PEER_INVALID', String(w.name) + ' (' + w.src + ')');   // reads refuse too
-  const pRaw = w.name ? readLayer(peerFile(root, s, w.name, opts.unit)) : null;                                 // corrupt → throws
+  const pFile = w.name ? peerFile(root, s, w.name, opts.unit) : null;
+  const pRaw = pFile ? (text ? readText(pFile) : readLayer(pFile)) : null;                                       // corrupt JSON → throws
   if (s.cls === 'owned') return { mode: m, peer: w.name, value: pRaw, provenance: pRaw ? 'peer:' + w.name : null, unclaimed: !w.name };
   const common = settingsOnly(normalize(s, readLayer(cFile)));
   const commonPresent = fs.existsSync(cFile);
@@ -277,7 +280,8 @@ function lint(root, opts) {
     }
   }
   for (const s of Object.values(SURFACES)) {
-    let c; try { c = readLayer(commonFile(root, s)); } catch (e) { add('fail', e.message); continue; }
+    let c = null;
+    if (/\.json$/i.test(s.path)) { try { c = readLayer(commonFile(root, s)); } catch (e) { add('fail', e.message); continue; } }   // a text surface is not parsed
     if (c && typeof c === 'object') for (const k of perPeerKeys(s)) if (k in c) add('fail', `${s.path}: "${k}" is per-peer state, location or identity and is ignored in a multi-peer repo — move it to a peer file`);
     if (s.cls === 'owned' && fs.existsSync(commonFile(root, s))) add('warn', `${s.path}: owned surface still at the common path — no peer inherits it in a multi-peer repo`);
   }
@@ -389,6 +393,14 @@ function selftest() {
   mk('.agent/corporate.json', { org: { name: 'x' }, hosts: [{ binaries: 'C:/a' }] });
   expect(resolve(tmp, 'corporate', { env: { EG_PEER: 'kim' } }).value === null, 'kim does not inherit someone else\'s organization');
   expect(code(() => writeTarget(tmp, 'corporate', { env: noEnv, common: true })) === 'SURFACE_OWNED', 'an owned surface has no --common write in MULTI');
+  mk('.agent/AGENTS.peer.md', '# common charter\n- **Language**: en\n');
+  mk('.agent/peers/kim/AGENTS.peer.md', '# kim\n- **Language**: ko\n');
+  const ch = resolve(tmp, 'peer-charter', { env: { EG_PEER: 'kim' } });
+  expect(ch.value === '# kim\n- **Language**: ko\n' && ch.provenance === 'peer:kim', 'a text surface (charter) resolves as text, not parsed as JSON', J(ch));
+  expect(resolve(tmp, 'peer-charter', { env: { EG_PEER: 'ana' } }).value === null, 'a peer without a charter gets none — the common charter is not inherited');
+  expect(!lint(tmp, { env: { EG_PEER: 'ana' } }).some((x) => x.level === 'fail' && /AGENTS\.peer\.md/.test(x.msg)), 'lint does not parse a text surface as JSON (no false corruption)');
+  fs.rmSync(path.join(tmp, '.agent/AGENTS.peer.md'));
+  fs.rmSync(path.join(tmp, '.agent/peers/kim/AGENTS.peer.md'));
 
   console.log('[I] bootstrap is reference, not copy');
   mk('.agent/subscaler.json', { on: true, family: 'anthropic', effort: 'high' });

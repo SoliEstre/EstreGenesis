@@ -616,7 +616,7 @@ test('resolveConfig: REANCHOR_CONFIG first, then <project>/.agent/reanchor.json,
 
 // ---- mutation kill --------------------------------------------------------------------------------------------
 const MUTANTS = [
-  { pattern: '^inert', edits: [['const cfg = isObj(j) ? j : null;', "const cfg = isObj(j) ? j : { language: 'korean' };"], ['if (envProj && !fs.existsSync(configPath(envProj))) return;', '']] },
+  { pattern: '^inert', edits: [['    cfg = isObj(j) ? j : null;', "    cfg = isObj(j) ? j : { language: 'korean' };"], ['if (envProj && !fs.existsSync(configPath(envProj))) return;', '']] },
   { pattern: '^inert fast path', edits: [['if (envProj && !fs.existsSync(configPath(envProj))) return;', '']] },
   { pattern: '^PostToolBatch: narration followed', edits: [['unmeasuredAssistantTexts(input.transcript_path, st, 5)', 'unmeasuredAssistantTexts(input.transcript_path, st, 1)']] },
   { pattern: '^agent_id', edits: [['if (input.agent_id) return;', '']] },

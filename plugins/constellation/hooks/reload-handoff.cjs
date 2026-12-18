@@ -88,6 +88,7 @@ const RELOAD_LABELS = {
     reloadCardHead: '[no standing-card markers — the head of the file follows]',
     reloadCardCut: '… [card cut at {shown} of {total} characters by the reload cap]',
     reloadPointer: '[post-compact reload] Truncated by the reload budget ({budget} characters): the full file is {path} ({chars} characters). Read it before relying on anything not shown above.',
+    reloadUnclaimed: '[peer scope] This is a multi-peer repository and this checkout has no usable peer name ({reason}), so the card below is the holding area, not a peer\'s own. Name this checkout in .agent/peer.local.json ({"peer": "<name>"}) with a registration at .agent/peers/<name>/peer.json.',
   },
   ko: {
     reloadDigestHead: '[컴팩션 직후 재적재 — 요약] {path} 는 {chars}자라 재적재 예산 {budget}자를 넘어서 통째로 싣지 않아요. 아래는 이 요약, 상시 카드, 원문 위치 순이에요.',
@@ -102,6 +103,7 @@ const RELOAD_LABELS = {
     reloadCardHead: '[상시 카드 표지 없음 — 파일 앞부분을 실어요]',
     reloadCardCut: '… [재적재 상한 때문에 카드 {total}자 중 {shown}자만 실었어요]',
     reloadPointer: '[컴팩션 직후 재적재] 재적재 예산({budget}자) 때문에 잘렸어요. 전체 파일은 {path} ({chars}자)예요. 위에 없는 내용에 기대기 전에 읽으세요.',
+    reloadUnclaimed: '[피어 범위] 다중 피어 저장소인데 이 체크아웃에 쓸 수 있는 피어 이름이 없어요({reason}). 그래서 아래 카드는 피어 본인 카드가 아니라 보관 구역이에요. .agent/peer.local.json 에 이름({"peer": "<이름>"})을 적고 .agent/peers/<이름>/peer.json 으로 등록하세요.',
   },
 };
 
@@ -170,6 +172,22 @@ function readConfig(env, cwd) {
 }
 
 // HANDOFF_PATH → config `handoff` → <cwd>/.agent/compact-handoff.md (the last string is the earlier hook's).
+// The order lives in reanchor-guard.cjs `handoffPaths` (one function for every hook, peer layer included);
+// the copy below runs only when that module cannot be loaded. → { file, unclaimed, reason }.
+function handoffTarget(env, cwd, cfgOf) {
+  const g = shared();
+  if (g && typeof g.handoffPaths === 'function') {
+    try { const r = g.handoffPaths(cwd, { for: 'reload', env, cfg: cfgOf() }); if (r && r.files && r.files[0]) return { file: r.files[0], unclaimed: !!r.unclaimed, reason: r.reason || null }; } catch { /* fall through */ }
+  }
+  let warn = '';
+  try {
+    const pd = path.join(cwd, '.agent', 'peers');
+    if (fs.readdirSync(pd, { withFileTypes: true }).some((d) => d.isDirectory() && !d.name.startsWith('.') && fs.existsSync(path.join(pd, d.name, 'peer.json')))) {
+      warn = 'reload-handoff: reanchor-guard.cjs (peer-aware card location) could not be loaded but .agent/peers/*/peer.json exists — using the single-peer card path\n';
+    }
+  } catch { /* no peers folder */ }
+  return { file: handoffFile(env, cwd, cfgOf), unclaimed: false, reason: null, warn };
+}
 function handoffFile(env, cwd, cfgOf) {
   if (env.HANDOFF_PATH) return env.HANDOFF_PATH;
   const cfg = cfgOf();
@@ -394,7 +412,8 @@ function renderOverBudget(text, meta) {
   else if (card.source === 'head') cardLabel = clip(String(L.reloadCardHead), 200) + '\n';
   const SEP = '\n\n';
   const NOTE_MAX = 96;
-  const room = HOOK_CAP - digest.length - SEP.length - cardLabel.length - SEP.length - pointer.length - 1 - NOTE_MAX;
+  const CAP = HOOK_CAP - (Number.isInteger(meta.reserve) && meta.reserve > 0 ? meta.reserve : 0);   // room left for a prefix the caller adds
+  const room = CAP - digest.length - SEP.length - cardLabel.length - SEP.length - pointer.length - 1 - NOTE_MAX;
   let body = card.text;
   let note = '';
   if (body.length > room) {
@@ -406,7 +425,7 @@ function renderOverBudget(text, meta) {
     body = shown;
   }
   let stdout = digest + SEP + cardLabel + body + note + SEP + pointer + '\n';
-  if (stdout.length > HOOK_CAP) stdout = digest + SEP + pointer + '\n'; // cannot happen by construction; stay bounded anyway
+  if (stdout.length > CAP) stdout = digest + SEP + pointer + '\n'; // cannot happen by construction; stay bounded anyway
   let stderr = `reload-handoff: ${meta.handoffPath} is ${meta.chars} characters (reload budget ${meta.budget}); digest branch taken`;
   if ((card.source === 'markers' || card.source === 'markers-unterminated') && card.text.length > CARD_WARN) {
     stderr += `; standing card is ${card.text.length} characters (over ${CARD_WARN}) — trim it so it reloads whole`;
@@ -421,26 +440,34 @@ function run({ env = process.env, argv = process.argv.slice(2), cwd: hookCwd = p
   const cwd = (env && typeof env.CLAUDE_PROJECT_DIR === 'string' && env.CLAUDE_PROJECT_DIR.trim()) || hookCwd;
   let cfg; let cfgRead = false;
   const cfgOf = () => { if (!cfgRead) { cfgRead = true; cfg = readConfig(env, cwd); } return cfg; };
-  const HANDOFF = handoffFile(env, cwd, cfgOf);
+  const target = handoffTarget(env, cwd, cfgOf);
+  const HANDOFF = target.file;
+  // A multi-peer checkout with no usable name reads the holding area: say so FIRST, before the card, in the
+  // configured language. Empty in every other case, so a single-peer reload is unchanged byte for byte.
+  let pre = '';
+  if (target.unclaimed) {
+    try { const c = cfgOf(); pre = clip(fmt(reloadLabels(languageSetting(env, cwd, c), c).reloadUnclaimed, { reason: clip(String(target.reason || 'no peer name'), 80) }), 600) + '\n\n'; } catch { pre = ''; }
+  }
+  const wrap = (r) => ({ stdout: r.stdout ? pre + r.stdout : pre, stderr: (target.warn || '') + (r.stderr || '') });
   const plugin = isPluginRun(argv, dir);
   let text;
   try {
     text = fs.readFileSync(HANDOFF, 'utf8');
   } catch (e) {
     const code = (e && e.code) || 'error';
-    if (!plugin) return { stdout: `(no compact-handoff at ${HANDOFF} — nothing to reload)\n`, stderr: '' };
-    if (code === 'ENOENT' || code === 'ENOTDIR') return { stdout: '', stderr: '' };
-    return { stdout: `[post-compact reload] ${HANDOFF} could not be read (${code}) — nothing reloaded.\n`, stderr: '' };
+    if (!plugin) return wrap({ stdout: `(no compact-handoff at ${HANDOFF} — nothing to reload)\n`, stderr: '' });
+    if (code === 'ENOENT' || code === 'ENOTDIR') return wrap({ stdout: '', stderr: '' });
+    return wrap({ stdout: `[post-compact reload] ${HANDOFF} could not be read (${code}) — nothing reloaded.\n`, stderr: '' });
   }
   const budget = resolveBudget(env.RELOAD_BUDGET);
   const whole = `[post-compact reload] ${HANDOFF}\n\n` + text;
-  if (text.length <= budget && whole.length <= HOOK_CAP) return { stdout: whole, stderr: '' };
+  if (text.length <= budget && pre.length + whole.length <= HOOK_CAP) return wrap({ stdout: whole, stderr: '' });
   try {
     const c = cfgOf();
-    return renderOverBudget(text, {
-      handoffPath: HANDOFF, chars: text.length, budget,
+    return wrap(renderOverBudget(text, {
+      handoffPath: HANDOFF, chars: text.length, budget, reserve: pre.length,
       cardHeading: readCardHeading(env, c), labels: reloadLabels(languageSetting(env, cwd, c), c),
-    });
+    }));
   } catch (e) {
     const msg = errText(e);
     return {

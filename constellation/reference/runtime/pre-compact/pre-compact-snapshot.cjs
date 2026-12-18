@@ -21,8 +21,23 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-const ROOT = process.env.WORKSPACE_ROOT || process.cwd();
-const HANDOFF = process.env.HANDOFF_PATH || path.join(ROOT, '.agent', 'compact-handoff.md');
+// Project root: WORKSPACE_ROOT → CLAUDE_PROJECT_DIR → cwd. The harness pins CLAUDE_PROJECT_DIR to the folder the
+// session started in while a hook's cwd follows the session's `cd`; a cwd-based root wrote the snapshot into a
+// subfolder's .agent/ that the reload hook (CLAUDE_PROJECT_DIR first) never reads.
+const ROOT = process.env.WORKSPACE_ROOT || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+// The card: the one the reload hook re-injects — reanchor-guard.cjs handoffPaths({ for: 'reload' }), i.e.
+// HANDOFF_PATH → reanchor.json `handoff` → the default, with the peer layer. Without that module: the old rule.
+const HANDOFF = (() => {
+  try {
+    const g = require('./reanchor-guard.cjs');
+    if (g && typeof g.handoffPaths === 'function') {
+      const r = g.handoffPaths(ROOT, { for: 'reload' });
+      if (r.unclaimed) { try { process.stderr.write('[pre-compact-snapshot] multi-peer repository, no usable peer name (' + (r.reason || 'unknown') + ') — snapshot goes to the holding area\n'); } catch {} }
+      if (r.files && r.files[0]) return r.files[0];
+    }
+  } catch { /* module absent: the rule below */ }
+  return process.env.HANDOFF_PATH || path.join(ROOT, '.agent', 'compact-handoff.md');
+})();
 const SECONDARY = process.env.SECONDARY_REPO || null;
 const TRACK_DIR = process.env.TRACK_DIR || null;
 const BEGIN = '<!-- AUTO-SNAPSHOT BEGIN (pre-compact-snapshot.cjs replaces this block — do not hand-edit) -->';
