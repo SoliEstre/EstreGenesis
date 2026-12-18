@@ -78,7 +78,7 @@ Per seat, create:
 
 ## 6. Write the roster, then declare it
 
-`.agent/corporate.json` is the SSoT: `org` (topology, drive, variability, `seatCeiling` when dynamic), `hosts[]`, `roles[]`, `links[]`, `groups[]`, `rooms[]`, `defaults`.
+`.agent/corporate.json` is the SSoT: `org` (topology, drive, variability, `seatCeiling` when dynamic), `hosts[]`, `roles[]`, `links[]`, `groups[]`, `rooms[]`, `defaults`. In a repository several people share, the roster is each peer's own (`.agent/peers/<name>/corporate.json`, Corporate §5.5) — the resolver reads it, never another peer's.
 
 - **`links[]` is closed by default** (§6.1–6.2). Role-to-role conversation needs a declared edge with a stated reason; the reporting structure is the communication structure. Bulk sharing is a locker document plus its path (§6.3), not a message.
 - Where a board is running, emit `CorporateChart` (Constellation §13.33.1) — the chart is a projection: no desk contents, no credentials, no filesystem paths. Then run `corporate-status` so each seat's state is declared rather than inferred.

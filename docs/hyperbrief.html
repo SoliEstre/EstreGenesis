@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hyperbrief — decision-delegation gating discipline · EstreGenesis</title>
-  <meta name="description" content="Hyperbrief v0.9.4 — §2.5 peer scope: in an agent-docs repository several people share, with a peer registered, the brief-tier policy in .hyperbrief/config.json is read as that peer's view — one person pinning full does not raise everyone's floor, a peer with no override keeps the team's. The project root is found from the folder the session started in, not a working directory that moved into a nested repository; a peer layer that does not parse is reported like a malformed file, and a repository with no registration reads the file as before.">
+  <meta name="description" content="Hyperbrief v0.9.5 — §5.6 audience-profile override per peer: in an agent-docs repository several people share, the project-level tone override in .hyperbrief/profile.json is each peer's own view, as the brief-tier policy already is (§2.5 peer scope) — one reader's tone setting does not retune everyone's briefs — and the trigger-check procedure names the peer view where it names the policy file. A repository with no peer registration reads both files as before.">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="stylesheet" href="shared/shared.css">
   <link rel="stylesheet" href="shared/themes.css">
@@ -55,7 +55,7 @@
       <p class="tagline" data-aud="general" data-en="A rulebook for the moment when AI asks you to decide — making sure you get the info you actually need to decide." data-ko="AI가 「당신이 결정해주세요」라고 묻는 그 순간을 위한 규칙집입니다. 결정에 진짜로 필요한 정보를 받을 수 있게 해줍니다.">A rulebook for the moment when AI asks you to decide.</p>
       <p class="tagline" data-aud="dev" data-en="A decision-delegation gating discipline. Every user-facing decision question runs through a trigger rubric, then — if it escalates — emits a schema-enforced JSON IR that a deterministic Node renderer turns into structured MD and interactive HTML." data-ko="결정 위임 게이팅 규율. 모든 user-facing 결정 질문은 먼저 트리거 rubric을 통과하고, 에스컬레이션 시 schema가 강제하는 JSON IR을 emit한 뒤 결정론적 Node renderer가 이를 구조화된 MD와 interactive HTML로 변환합니다.">A decision-delegation gating discipline — trigger rubric + schema-enforced JSON IR + deterministic Node renderer.</p>
       <div class="badges">
-        <span class="badge">v0.9.4</span>
+        <span class="badge">v0.9.5</span>
         <span class="badge">9-section IR + BlockedStub</span>
         <span class="badge">v0.6 4 slots: lenses + methodology + maturity_anchor + term_pairing</span>
         <span class="badge">26 anti-patterns</span>

@@ -15,6 +15,8 @@ Normative spec: `Superscalar.md §4`. Read it before changing this skill — in 
 
 State = **one marker file**: `.agent/speculation.json` → `{"mode": "off"|"auto"|"on"|"always", "since": "<date>", "note": "<why>"}`. **Absent ⇒ `off`.** Read it at dispatch time; never mirror the mode into other settings surfaces — duplicated per-lane bindings have shipped state-convergence bugs.
 
+In an agent-docs repository several people share (a registered `.agent/peers/<name>/peer.json`), the marker is per person: read your `.agent/peers/<name>/<file>` over the common one key by key (`null` inherits), write to yours, and switch off with an explicit value — deleting your file re-inherits the common value (Superscalar §5.1 *Peer scope*). With the EG kit, `peer-scope.cjs get|where <surface>` resolves and locates it.
+
 - `/speculation off` — write `off` (or delete the marker)
 - `/speculation auto` — write `auto`
 - `/speculation on` — write `on`

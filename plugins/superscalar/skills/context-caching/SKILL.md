@@ -12,6 +12,7 @@ Normative spec: `Superscalar.md §5.4`. Volatile facts (vendor multipliers, TTLs
 ## 1. Toggle contract
 
 - State = one marker file: `.agent/context-caching.json` — `{"mode": "self" | "agent" | "off"}`. Absent ⇒ `off`. No mirrors (§5.1's state-convergence lesson).
+- In an agent-docs repository several people share (a registered `.agent/peers/<name>/peer.json`), the marker is per person: read your `.agent/peers/<name>/<file>` over the common one key by key (`null` inherits), write to yours, and switch off with an explicit value — deleting your file re-inherits the common value (Superscalar §5.1 *Peer scope*). With the EG kit, `peer-scope.cjs get|where <surface>` resolves and locates it.
 - `/context-caching self|agent|off` writes it · `/context-caching status` reads it back plus the session's cache counters where available.
 - **Default OFF** — modern harnesses already automate the substrate (TTL selection, breakpoint placement, prefix ordering). The skill's jurisdiction is only what the harness does NOT do for you: *when* to hit a boundary, *whether* a mutation is worth its flush, and *how* fan-out changes the accounting. What the harness absorbs over time leaves this skill's scope — that shrinkage is expected, not a defect.
 

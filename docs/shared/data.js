@@ -3,7 +3,7 @@
 
 window.EG_DATA = {
   meta: {
-    version: 'v2.6.212',
+    version: 'v2.6.213',
     shipCount: 91,
     cycleHours: 24,
     e2ePRs: 5,

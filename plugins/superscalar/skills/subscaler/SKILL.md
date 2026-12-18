@@ -12,6 +12,7 @@ The mechanism that makes a tier drop safe is **spec completion before offload**:
 ## Toggle contract
 
 - State = **one marker file**: `.agent/subscaler.json` — `{"on": true, "family": "<vendor>", "effort": "<level>"}`. Read at invocation time; never mirror the state into other settings surfaces (duplicated per-role model bindings have shipped state-convergence bugs).
+- In an agent-docs repository several people share (a registered `.agent/peers/<name>/peer.json`), the marker is per person: read your `.agent/peers/<name>/<file>` over the common one key by key (`null` inherits), write to yours, and switch off with an explicit value — deleting your file re-inherits the common value (Superscalar §5.1 *Peer scope*). With the EG kit, `peer-scope.cjs get|where <surface>` resolves and locates it.
 - `/subscaler on` writes it · `/subscaler off` removes it (or sets `"on": false`) · `/subscaler status` reads it back and reports where it would apply next.
 - **Default OFF.** ON is recommended where fan-out has *already* forfeited the shared prompt cache. A delegated subagent starts cache-cold on its own model, so a small, cache-hot, deep-context edit loses money on delegation.
 

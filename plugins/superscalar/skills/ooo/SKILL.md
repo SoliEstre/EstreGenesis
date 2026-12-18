@@ -12,6 +12,7 @@ Normative spec: `Superscalar.md §5.3`. This skill is the procedure.
 ## 1. Toggle contract
 
 - State = **one marker file**: `.agent/ooo.json` — `{"on": true}`. Absent ⇒ off. No mirrors (§5.1's state-convergence lesson).
+- In an agent-docs repository several people share (a registered `.agent/peers/<name>/peer.json`), the marker is per person: read your `.agent/peers/<name>/<file>` over the common one key by key (`null` inherits), write to yours, and switch off with an explicit value — deleting your file re-inherits the common value (Superscalar §5.1 *Peer scope*). With the EG kit, `peer-scope.cjs get|where <surface>` resolves and locates it.
 - `/ooo on` writes it · `/ooo off` removes it · `/ooo status` reads it back and reports the current scoreboard if one is open.
 - **Default OFF** — the standing posture stays ask-and-wait unless the workspace opts in. ON is standing: every task runs with the scoreboard, no per-task ceremony.
 - A one-shot `/ooo` invocation on a specific task runs that task under the scoreboard without writing the marker.

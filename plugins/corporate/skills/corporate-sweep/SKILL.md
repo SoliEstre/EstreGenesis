@@ -12,7 +12,7 @@ Spec SSoT: `Corporate.md` §7.4 (eviction procedure) and §7.5 (why a dynamic or
 
 ## 1. Gather ground truth
 
-- The roster `.agent/corporate.json` — seats, `createdFor`, `seatCeiling`, residency classes.
+- The roster `.agent/corporate.json` (with peers registered, the peer's own roster — §5.5) — seats, `createdFor`, `seatCeiling`, residency classes.
 - Per-seat evidence: delegations received, locker deliverables produced, practice entries attributable to the seat, budget consumed. **Counts come from executing a command, never from estimation** — a miscounted sweep argues for the wrong eviction.
 - The resource axis as it stands *now* (§4), which may have changed since the roster was written.
 
