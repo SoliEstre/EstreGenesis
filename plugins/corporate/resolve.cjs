@@ -18,6 +18,8 @@
  *                 .agent/corporate.json     .defaults                (toggles with no legacy marker)
  *   group         .agent/corporate.json     .groups[].overrides      (matched via the role's group)
  *   role          .agent/workertables/<role>/toggles.json
+ *   In a multi-peer repository the marker and roster files are read through peer-scope.cjs (the peer's view;
+ *   the roster is the peer's own). Single-peer repositories read them as written — §5.4 is unchanged.
  *
  * Usage:
  *   node resolve.cjs                      # resolve the organization layer (no role)
@@ -47,6 +49,44 @@ function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return null; }
 }
 
+// ── peer layer (peer-scope.cjs beside this file) ─────────────────────────────────────────────────
+// In a multi-peer repository (a registered .agent/peers/<peer>/peer.json) the layers this resolver reads from
+// .agent/ are read through peer-scope: the markers as the peer's view (peer keys over common), the roster as the
+// peer's own (owned — a peer never inherits another peer's organization). A single-peer repository reads the
+// files exactly as before, so §5.4 is untouched. The role desks (.agent/workertables/<role>/) are
+// checkout-local by design (§2.1) and stay where they are. A peer layer that does not parse throws — loudly,
+// never read as «absent».
+let peerMod;
+function peerScope() {
+  if (peerMod !== undefined) return peerMod;
+  peerMod = null;
+  try { const m = require('./peer-scope.cjs'); if (m && typeof m.resolve === 'function' && typeof m.mode === 'function') peerMod = m; } catch (_) { /* absent */ }
+  return peerMod;
+}
+let warnedMissing = false;
+function peerMulti(root) {
+  const ps = peerScope();
+  if (!ps) {
+    if (!warnedMissing) {
+      try {
+        const pd = path.join(root, '.agent', 'peers');
+        if (fs.readdirSync(pd, { withFileTypes: true }).some((d) => d.isDirectory() && !d.name.startsWith('.') && fs.existsSync(path.join(pd, d.name, 'peer.json')))) {
+          warnedMissing = true;
+          process.stderr.write('[corporate] peer-scope.cjs could not be loaded but .agent/peers/*/peer.json exists — single-peer layers used\n');
+        }
+      } catch (_) { /* no peers folder */ }
+    }
+    return null;
+  }
+  try { return ps.mode(root) === 'multi' ? ps : null; } catch (_) { return null; }
+}
+// One layer file: the peer's view in a multi-peer repository, the file itself otherwise.
+function readLayerFile(root, surface, rel) {
+  const ps = peerMulti(root);
+  if (ps) return ps.resolve(root, surface, {}).value;
+  return readJson(path.join(root, rel));
+}
+
 function stripUndefined(o) {
   if (o == null || typeof o !== 'object' || Array.isArray(o)) return o;
   const out = {};
@@ -62,13 +102,13 @@ function organizationLayer(root) {
   const layer = {};
   for (const [name, def] of Object.entries(TOGGLES)) {
     if (!def.from) continue;
-    const j = readJson(path.join(root, def.from));
+    const j = readLayerFile(root, name, def.from);   // surface name = toggle name (superscalar · subscaler)
     const v = def.pick(j);
     if (v !== undefined) layer[name] = stripUndefined(v);
   }
   // .defaults covers toggles that never had a legacy marker (echo/effort/fast/pace).
   // It must NOT override a legacy marker: the marker is the older, more explicit surface.
-  const roster = readJson(path.join(root, '.agent/corporate.json'));
+  const roster = readLayerFile(root, 'corporate', '.agent/corporate.json');
   const defaults = (roster && roster.defaults) || {};
   for (const [name, v] of Object.entries(defaults)) {
     if (!(name in TOGGLES)) continue;
@@ -96,7 +136,7 @@ function mergeLayer(base, over) {
  */
 function resolve(root, role) {
   const org = organizationLayer(root);
-  const roster = readJson(path.join(root, '.agent/corporate.json'));
+  const roster = readLayerFile(root, 'corporate', '.agent/corporate.json');
 
   const provenance = {};
   for (const k of Object.keys(org)) provenance[k] = 'organization';
@@ -227,6 +267,38 @@ function selftest() {
   else bad('bare seat diverged from organization layer');
 
   fs.rmSync(tmp, { recursive: true, force: true });
+
+  // Fixture C — a multi-peer repository. Markers as each peer's view; the roster is owned (never inherited).
+  console.log('[C] peer layer — markers per peer, roster owned');
+  if (!peerScope()) bad('peer-scope.cjs is not beside this file — the peer layer cannot be exercised');
+  else {
+    const t2 = fs.mkdtempSync(path.join(os.tmpdir(), 'corp-peer-'));
+    const mk2 = (rel, obj) => { const p = path.join(t2, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(obj)); };
+    mk2('.agent/superscalar.json', { mode: 'always' });
+    mk2('.agent/subscaler.json', { on: true, pair: 'anthropic' });
+    mk2('.agent/corporate.json', { defaults: { pace: 'cautious' }, roles: [] });
+    mk2('.agent/peers/kim/peer.json', { peer: 'kim' });
+    mk2('.agent/peers/kim/superscalar.json', { mode: 'off' });
+    mk2('.agent/peers/kim/corporate.json', { defaults: { pace: 'burst' }, roles: [] });
+    mk2('.agent/peers/ana/peer.json', { peer: 'ana' });
+    const keep = process.env.EG_PEER;
+    try {
+      process.env.EG_PEER = 'kim';
+      const k = resolve(t2, null);
+      if (k.resolved.superscalar && k.resolved.superscalar.mode === 'off') ok('kim: its own superscalar marker wins over common'); else bad('kim superscalar: ' + JSON.stringify(k.resolved.superscalar));
+      if (k.rosterPresent && k.resolved.pace === 'burst') ok('kim: its own roster (pace=burst)'); else bad('kim roster: ' + JSON.stringify(k.resolved.pace) + ' present=' + k.rosterPresent);
+      if (k.resolved.subscaler && k.resolved.subscaler.family === 'anthropic') ok('kim: common subscaler inherited (pair read as family)'); else bad('kim subscaler: ' + JSON.stringify(k.resolved.subscaler));
+      process.env.EG_PEER = 'ana';
+      const a2 = resolve(t2, null);
+      if (a2.resolved.superscalar && a2.resolved.superscalar.mode === 'always') ok('ana: common superscalar'); else bad('ana superscalar: ' + JSON.stringify(a2.resolved.superscalar));
+      if (a2.rosterPresent === false && a2.resolved.pace === undefined) ok('ana: no roster — the common corporate.json is not inherited (owned)'); else bad('ana roster leaked: present=' + a2.rosterPresent + ' pace=' + JSON.stringify(a2.resolved.pace));
+      fs.writeFileSync(path.join(t2, '.agent/peers/kim/superscalar.json'), '<<<<<<< HEAD\n{}\n=======\n{"mode":"auto"}\n>>>>>>> x\n');
+      process.env.EG_PEER = 'kim';
+      let threw = null; try { resolve(t2, null); } catch (e) { threw = e.code || e.message; }
+      if (threw === 'PEER_LAYER_CORRUPT') ok('a conflicted peer marker throws instead of reading as absent'); else bad('corrupt peer marker: ' + threw);
+    } finally { if (keep === undefined) delete process.env.EG_PEER; else process.env.EG_PEER = keep; fs.rmSync(t2, { recursive: true, force: true }); }
+  }
+
   console.log(fails.length ? '\nSELFTEST FAILED (' + fails.length + ')' : '\nSELFTEST PASS');
   return fails.length;
 }

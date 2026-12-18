@@ -104,20 +104,49 @@ function findRepoRoot(startDir) {
   return startDir;
 }
 
-const REPO_ROOT = findRepoRoot(process.cwd());
+// The harness pins CLAUDE_PROJECT_DIR to the folder the session started in, while a hook's cwd follows the
+// session's `cd` — so the walk starts there (a session that moved into a nested repository found that
+// repository's .git and read no project config).
+const REPO_ROOT = findRepoRoot(process.env.CLAUDE_PROJECT_DIR || process.cwd());
+
+// .hyperbrief/config.json — in a multi-peer repository (.agent/peers/<peer>/peer.json registered) the peer's view
+// through peer-scope.cjs beside this file (peer keys over common); otherwise the file, read as before.
+// → { exists, cfg } or { exists: true, error }. A resolver that cannot be loaded while peers are registered says
+// so once on stderr and the file is read as before.
+let hbPeerWarned = false;
+function readHbConfig() {
+  let ps = null;
+  try { const m = require("./peer-scope.cjs"); if (m && typeof m.resolve === "function" && typeof m.mode === "function") ps = m; } catch (_) { /* absent */ }
+  if (ps) {
+    let multi = false; try { multi = ps.mode(REPO_ROOT) === "multi"; } catch (_) { multi = false; }
+    if (multi) {
+      try { const r = ps.resolve(REPO_ROOT, "hyperbrief-config", {}); return { exists: r.value != null, cfg: r.value }; }
+      catch (e) { return { exists: true, error: String((e && e.code) || (e && e.message) || "error") }; }
+    }
+  } else if (!hbPeerWarned) {
+    try {
+      const pd = path.join(REPO_ROOT, ".agent", "peers");
+      if (fs.readdirSync(pd, { withFileTypes: true }).some((d) => d.isDirectory() && !d.name.startsWith(".") && fs.existsSync(path.join(pd, d.name, "peer.json")))) {
+        hbPeerWarned = true;
+        process.stderr.write("[hyperbrief] peer-scope.cjs could not be loaded but .agent/peers/*/peer.json exists — the common config is used\n");
+      }
+    } catch (_) { /* no peers folder */ }
+  }
+  const configPath = path.join(REPO_ROOT, ".hyperbrief", "config.json");
+  if (!fs.existsSync(configPath)) return { exists: false, cfg: null };
+  try { return { exists: true, cfg: JSON.parse(fs.readFileSync(configPath, "utf8")) }; }
+  catch (e) { return { exists: true, error: e.message }; }
+}
 
 function readAutoGeneratePref() {
   const env = process.env.HYPERBRIEF_AUTO_GENERATE_REVIEW_DOC;
   if (env === "on" || env === "off" || env === "ask") return env;
 
-  const configPath = path.join(REPO_ROOT, ".hyperbrief", "config.json");
-  if (fs.existsSync(configPath)) {
-    try {
-      const cfg = JSON.parse(fs.readFileSync(configPath, "utf8"));
-      const v = cfg && cfg.auto_generate_review_doc;
-      if (v === "on" || v === "off" || v === "ask") return v;
-    } catch (_) { /* malformed → default */ }
-  }
+  const c = readHbConfig();
+  if (c.exists && !c.error) {
+    const v = c.cfg && c.cfg.auto_generate_review_doc;
+    if (v === "on" || v === "off" || v === "ask") return v;
+  }   // malformed → default
   return "ask";
 }
 
@@ -142,17 +171,13 @@ function readBriefTier() {
   const env = process.env.HYPERBRIEF_BRIEF_TIER;
   if (TIERS.includes(env)) return { tier: env, source: "env", note: null };
 
-  const configPath = path.join(REPO_ROOT, ".hyperbrief", "config.json");
-  if (fs.existsSync(configPath)) {
-    try {
-      const cfg = JSON.parse(fs.readFileSync(configPath, "utf8"));
-      const v = cfg && cfg.brief_tier;
-      if (TIERS.includes(v)) return { tier: v, source: "config", note: null };
-      if (v !== undefined) {
-        return { tier: "summary", source: "default", note: `config.json 의 brief_tier 값 ${JSON.stringify(v)} 을 못 알아봤어요 (off|summary|full)` };
-      }
-    } catch (e) {
-      return { tier: "summary", source: "default", note: `config.json 을 읽지 못했어요 (${e.message})` };
+  const c = readHbConfig();
+  if (c.exists) {
+    if (c.error) return { tier: "summary", source: "default", note: `config.json 을 읽지 못했어요 (${c.error})` };
+    const v = c.cfg && c.cfg.brief_tier;
+    if (TIERS.includes(v)) return { tier: v, source: "config", note: null };
+    if (v !== undefined) {
+      return { tier: "summary", source: "default", note: `config.json 의 brief_tier 값 ${JSON.stringify(v)} 을 못 알아봤어요 (off|summary|full)` };
     }
   }
   return { tier: "summary", source: "default", note: null };
