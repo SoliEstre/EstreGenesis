@@ -15,20 +15,40 @@
 // 절대 규율: **도구를 차단하지 않아요.** 무슨 일이 있어도 exit 0 — PreToolUse 가 비-0 이면 도구가
 //   막혀요. 관측이 작업을 멈추면 관측이 아니에요.
 //
-// env: ACTIVITY_OUTBOX(필수 경로·기본 collab-self/outbox.jsonl) · ACTIVITY_AGENT_ID · ACTIVITY_FLAG
+// env: ACTIVITY_OUTBOX · ACTIVITY_AGENT_ID · ACTIVITY_FLAG — 기준 폴더는 CLAUDE_PROJECT_DIR, 없으면 cwd.
+//   ACTIVITY_OUTBOX 가 없으면 프로젝트의 보드폴더(`.constellation/` → `collab-self/`, 탐색은 reanchor-guard 의
+//   `boardDir` 하나)의 outbox.jsonl 이에요. 보드폴더가 없으면 조용히 끝나요(보낼 곳이 없어요). env 가 언제나 이겨요.
 
 const fs = require('fs');
 const path = require('path');
 
 function envOr(name, dflt) { const v = process.env[name]; return (v && v.length) ? v : dflt; }
-const OUTBOX = envOr('ACTIVITY_OUTBOX', path.join(process.cwd(), 'collab-self', 'outbox.jsonl'));
+const PROJ = envOr('CLAUDE_PROJECT_DIR', process.cwd());
 const AGENT_ID = envOr('ACTIVITY_AGENT_ID', 'agent');
-const FLAG = envOr('ACTIVITY_FLAG', path.join(process.cwd(), '.agent', 'activity-stream.on'));
+const FLAG = envOr('ACTIVITY_FLAG', path.join(PROJ, '.agent', 'activity-stream.on'));
 
 function done() { process.exit(0); }                 // 언제나 0 — 도구를 막지 않아요.
 
-// 게이트: 플래그 없으면 조용히 통과 (비용 0에 가깝게).
+// 게이트: 플래그 없으면 조용히 통과 (비용 0에 가깝게). 보드폴더 탐색은 이 뒤에만 — 꺼진 평시엔 모듈을 안 읽어요.
 try { if (!fs.existsSync(FLAG)) done(); } catch (_) { done(); }
+
+// 보낼 곳. 탐색 모듈이 안 읽히면 예전 경로(<cwd>/collab-self/outbox.jsonl)로 가되 stderr 에 한 줄 — 조용한 강등 금지.
+function outboxPath() {
+  const env = process.env.ACTIVITY_OUTBOX;
+  if (env && env.length) return env;
+  try {
+    const g = require('./pre-compact/reanchor-guard.cjs');
+    if (typeof g.boardDir !== 'function') throw new Error('boardDir not exported');
+    const d = g.boardDir(PROJ);
+    return d ? path.join(PROJ, d, 'outbox.jsonl') : null;
+  } catch (e) {
+    // 코드나 첫 줄만 — require 오류는 절대 경로가 실린 여러 줄 스택을 달고 와요.
+    try { process.stderr.write('[activity-emit] 보드폴더 탐색 불가(' + String((e && (e.code || e.message)) || e).split('\n')[0] + ') — 예전 경로\n'); } catch (_) {}
+    return path.join(process.cwd(), 'collab-self', 'outbox.jsonl');
+  }
+}
+const OUTBOX = outboxPath();
+if (!OUTBOX) done();
 
 // 자격증명 «표준 형태» 경량 마스킹 — 긴 토큰류·Bearer·env 대입을 요약에서 지워요(§6 미해결의
 //   축소판: 스크롤백엔 비밀이 표준 형태로 들어와요). 명령줄에 비밀을 안 싣는 게 1차 규율이고,

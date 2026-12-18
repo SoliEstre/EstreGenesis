@@ -23,6 +23,11 @@
  *   ECHO_AGENT_ID    — this agent's id (the marker key + emitted agentId is stamped by the WS client)
  *   ECHO_OUTBOX_PATH — the agent's board outbox (e.g. collab-self/outbox.jsonl)
  *   CLAUDE_TRANSCRIPT_PATH — fallback transcript path if the Stop hook stdin lacks transcript_path
+ *
+ * Without the env (§13.26 marker location): the marker and the outbox live in the project's board
+ * folder — `.constellation/` first, then `collab-self/` — found by the one search reanchor-guard owns
+ * (`boardDir`), from CLAUDE_PROJECT_DIR or else the cwd. No board folder → the legacy `<cwd>/.echo-mode`
+ * and no outbox, so a missing marker still reads as off. Env always wins, per variable.
  */
 const fs = require('fs');
 const path = require('path');
@@ -30,8 +35,25 @@ const path = require('path');
 function arg(name) { const pre = `--${name}=`; for (const a of process.argv) { if (a === `--${name}`) return true; if (a.startsWith(pre)) return a.slice(pre.length); } return null; }
 const PHASE = arg('phase') || 'stop';
 const AGENT = process.env.ECHO_AGENT_ID || 'agent';
-const MODE_FILE = process.env.ECHO_MODE_FILE || path.join(process.cwd(), '.echo-mode');
-const OUTBOX = process.env.ECHO_OUTBOX_PATH;
+const PROJ = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+// The board folder as an absolute path, or null. Loaded only when an env path is missing; a load failure
+// says so on stderr and falls back to the legacy paths rather than degrading without a word.
+let boardMemo;
+function board() {
+  if (boardMemo !== undefined) return boardMemo;
+  boardMemo = null;
+  try {
+    const g = require('./pre-compact/reanchor-guard.cjs');
+    if (typeof g.boardDir !== 'function') throw new Error('boardDir not exported');
+    const d = g.boardDir(PROJ);
+    if (d) boardMemo = path.join(PROJ, d);
+  } catch (e) {   // the code, or the first line — a require error carries a multi-line stack of absolute paths
+    process.stderr.write('[echo-emit] board-folder discovery unavailable (' + String((e && (e.code || e.message)) || e).split('\n')[0] + ') — legacy paths\n');
+  }
+  return boardMemo;
+}
+const MODE_FILE = process.env.ECHO_MODE_FILE || (board() ? path.join(board(), '.echo-mode') : path.join(process.cwd(), '.echo-mode'));
+const OUTBOX = process.env.ECHO_OUTBOX_PATH || (board() ? path.join(board(), 'outbox.jsonl') : null);
 
 function readLevel() {
   try {
