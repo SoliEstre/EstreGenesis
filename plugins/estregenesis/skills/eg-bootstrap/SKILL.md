@@ -34,6 +34,7 @@ Look at the target directory. Route away if it isn't a bootstrap:
 
 | What you find | Route to |
 |---|---|
+| `.agent/seed_prompt.md` already present **and** peer registrations (`.agent/peers/*/peer.json`) or the user is joining someone else's agent-docs repository | **`/eg-peer join <name>`** (one more person in a seeded repository is not a new project) — stop here |
 | `.agent/seed_prompt.md` already present | **`/eg-upgrade`** (seed version delta) — stop here |
 | No seed, but `CLAUDE.md` / `.cursor/rules/` / `.github/copilot-instructions.md` / an existing `AGENTS.md` | **`/eg-migration`** (Migration A or C) — stop here |
 | Empty repo, or source code but zero agent-rule files | continue below |
