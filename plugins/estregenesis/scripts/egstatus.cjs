@@ -152,6 +152,45 @@ function classifyJson(p) {
   } catch (_) { return { cls: 'invalid' }; }
 }
 
+// ── peer scope (peer-scope.cjs beside this script) ───────────────────────────
+// In a multi-peer repository (a registered .agent/peers/<peer>/peer.json) a toggle marker is what this checkout's
+// peer sees — peer keys over the common file's — and the roster is the peer's own (owned: never another
+// peer's). Each view keeps the probe shape classifyJson reads; its `path` is the file that contributed (the
+// peer file when the peer layer set any key, else the common file). The peer files are probed into the ledger as
+// inputs of their own. A peer layer that does not parse classifies as invalid, never as absent.
+// Single-peer, or no resolver: the probes are returned unchanged (the latter says so once when peers exist).
+function peerStatusView(R, probes, ledger) {
+  const out = Object.assign({}, probes);
+  let ps = null;
+  try { const m = require('./peer-scope.cjs'); if (m && typeof m.resolve === 'function' && typeof m.mode === 'function') ps = m; } catch (_) { /* absent */ }
+  if (!ps) {
+    try {
+      const pd = path.join(R, '.agent', 'peers');
+      if (fs.readdirSync(pd, { withFileTypes: true }).some((d) => d.isDirectory() && !d.name.startsWith('.') && fs.existsSync(path.join(pd, d.name, 'peer.json')))) {
+        process.stderr.write('[egstatus] peer-scope.cjs could not be loaded but .agent/peers/*/peer.json exists — single-peer files used\n');
+      }
+    } catch (_) { /* no peers folder */ }
+    return out;
+  }
+  let multi = false;
+  try { multi = ps.mode(R) === 'multi'; } catch (_) { multi = false; }
+  if (!multi) return out;
+  const w = ps.peerName(R, process.env);
+  const named = !!w.name && !w.ambiguous && ps.validName(w.name) && fs.existsSync(path.join(R, '.agent', 'peers', w.name, 'peer.json'));
+  for (const [surface, p] of Object.entries(probes)) {
+    const peerRel = named ? '.agent/peers/' + w.name + '/' + path.basename(p.entry.path) : null;
+    if (peerRel) ledger.push(probe(R, peerRel, 'file', p.entry.feeds || []).entry);
+    let r;
+    try { r = ps.resolve(R, surface, { env: process.env }); }
+    catch (_) { out[surface] = { entry: { path: peerRel || p.entry.path, state: 'present', range: 'file' }, text: '' }; continue; }   // '' → invalid
+    if (r.value == null) { out[surface] = { entry: { path: peerRel || p.entry.path, state: 'absent', range: 'file' }, text: null }; continue; }
+    const prov = r.provenance;
+    const fromPeer = typeof prov === 'string' ? prov.startsWith('peer:') : !!prov && Object.values(prov).some((v) => String(v).startsWith('peer:'));
+    out[surface] = { entry: { path: fromPeer && peerRel ? peerRel : p.entry.path, state: 'present', range: 'file' }, text: JSON.stringify(r.value) };
+  }
+  return out;
+}
+
 // ── seed header / marker comments ───────────────────────────────────────────
 // 시드 헤더(`<!-- seed-tier: Compact; language: English; version: v2.7.0; date: … -->`)와 프로젝트마다
 // 다른 마커 주석 형식(`eg-seed: tier=…; version=…; harness-tier=lean` · `workspace:…; seed-tier: Compact v2.4.3`
@@ -306,6 +345,10 @@ function buildEgStatus(R, opt, boardSrc) {
   const corpP = probe(R, '.agent/corporate.json', 'file', ['toggles', 'pace', 'corporate']);
   const boardP = probe(R, BOARD_REL, 'file', ['boards'], boardSrc);   // boardSrc: 쓰기 직전 임시 파일 · false = 지울 예정
   for (const p of [seedP, agentsP, rulesP, supP, specP, subP, corpP, boardP]) ledger.push(p.entry);
+  // Multi-peer: the markers and the roster as this checkout's peer sees them (peer-scope.cjs beside this script);
+  // the peer files join the ledger as inputs. Single-peer: the views ARE the probes, so the output is unchanged.
+  const V = peerStatusView(R, { superscalar: supP, speculation: specP, subscaler: subP, corporate: corpP }, ledger);
+  const supV = V.superscalar, specV = V.speculation, subV = V.subscaler, corpV = V.corporate;
 
   // seed / adopted
   const seedCands = [seedP, agentsP, rulesP];
@@ -324,7 +367,7 @@ function buildEgStatus(R, opt, boardSrc) {
   const paceMarker = markerField(comments, firstUnreadable, ['pace'], (v) => (PACES.includes(v.toLowerCase()) ? v.toLowerCase() : null));
 
   // corporate roster (parsed by this writer itself — the resolver reads a broken roster as «absent»)
-  const corp = classifyJson(corpP);
+  const corp = classifyJson(corpV);
   const corporate = { roster: corp.cls === 'valid' ? 'present' : corp.cls, resolver: 'notRun' };
   let resolved = null;
   if (corp.cls === 'valid') {
@@ -332,7 +375,7 @@ function buildEgStatus(R, opt, boardSrc) {
     resolved = resolver ? runResolver(resolver, R) : null;
     corporate.resolver = resolved ? 'used' : 'unavailable';
   }
-  const CORP = '.agent/corporate.json';
+  const CORP = corpV.entry.path;   // the roster file the resolver read — the peer's own in a multi-peer repository
 
   // pace: ① resolver ② marker comment ③ unknown (no absent-default)
   let pace = paceMarker;
@@ -354,15 +397,15 @@ function buildEgStatus(R, opt, boardSrc) {
   // superscalar
   let superscalar;
   {
-    const c = classifyJson(supP);
+    const c = classifyJson(supV);
     const fromObj = (j, basis, source) => {
       const mode = isObj(j) ? j.mode : (typeof j === 'string' ? j : undefined);
       if (!SUPERSCALAR_MODES.includes(mode)) return { value: null, basis: 'invalid', source, demotedFrom: null };
       const dem = isObj(j) && j.autoDemotedFrom === 'always' ? 'always' : null;
       return { value: mode, basis, source, demotedFrom: dem };
     };
-    if (c.cls === 'valid') superscalar = fromObj(c.data, 'marker', supP.entry.path);
-    else if (c.cls === 'invalid' || c.cls === 'unreadable') superscalar = { value: null, basis: 'invalid', source: supP.entry.path, demotedFrom: null };
+    if (c.cls === 'valid') superscalar = fromObj(c.data, 'marker', supV.entry.path);
+    else if (c.cls === 'invalid' || c.cls === 'unreadable') superscalar = { value: null, basis: 'invalid', source: supV.entry.path, demotedFrom: null };
     else superscalar = absentPath('superscalar', (v) => fromObj(v, 'resolver', CORP),
       () => ({ value: 'auto', basis: 'default', source: null, demotedFrom: null })) || unknownOf({ demotedFrom: null });
   }
@@ -370,19 +413,19 @@ function buildEgStatus(R, opt, boardSrc) {
   // speculation (the resolver does not know it — marker or absent-default only)
   let speculation;
   {
-    const c = classifyJson(specP);
+    const c = classifyJson(specV);
     if (c.cls === 'valid') {
       speculation = SPECULATION_MODES.includes(c.data.mode)
-        ? { value: c.data.mode, basis: 'marker', source: specP.entry.path }
-        : { value: null, basis: 'invalid', source: specP.entry.path };
+        ? { value: c.data.mode, basis: 'marker', source: specV.entry.path }
+        : { value: null, basis: 'invalid', source: specV.entry.path };
     } else if (c.cls === 'absent') speculation = { value: 'off', basis: 'default', source: null };
-    else speculation = { value: null, basis: 'invalid', source: specP.entry.path };
+    else speculation = { value: null, basis: 'invalid', source: specV.entry.path };
   }
 
   // subscaler — value = marker `on`; `family` preferred, `pair` (spec spelling) read as family
   let subscaler;
   {
-    const c = classifyJson(subP);
+    const c = classifyJson(subV);
     const fromObj = (j, basis, source) => {
       if (!isObj(j)) return { value: null, basis: 'invalid', source, family: null, effort: null };
       if (j.on != null && typeof j.on !== 'boolean') return { value: null, basis: 'invalid', source, family: null, effort: null };
@@ -393,8 +436,8 @@ function buildEgStatus(R, opt, boardSrc) {
         effort: typeof j.effort === 'string' && TOKEN_RE.test(j.effort) ? j.effort : null,
       };
     };
-    if (c.cls === 'valid') subscaler = fromObj(c.data, 'marker', subP.entry.path);
-    else if (c.cls === 'invalid' || c.cls === 'unreadable') subscaler = { value: null, basis: 'invalid', source: subP.entry.path, family: null, effort: null };
+    if (c.cls === 'valid') subscaler = fromObj(c.data, 'marker', subV.entry.path);
+    else if (c.cls === 'invalid' || c.cls === 'unreadable') subscaler = { value: null, basis: 'invalid', source: subV.entry.path, family: null, effort: null };
     else subscaler = absentPath('subscaler', (v) => fromObj(v, 'resolver', CORP),
       () => ({ value: false, basis: 'default', source: null, family: null, effort: null })) || unknownOf({ family: null, effort: null });
   }
