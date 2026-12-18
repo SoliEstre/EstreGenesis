@@ -1,6 +1,6 @@
 # EstreGenesis — AI Native 프로젝트 마스터 시드 프롬프트 (한국어)
 
-<!-- seed-tier: Master; language: Korean; version: v2.8.1; date: 2026-12-17; counterpart: AI_Native_Project_Master_Seed_Prompt.md; changelog: upstream EstreGenesis repository CHANGELOG.md, not target project README.md; v2.5.0 = 가지치기+레지스트리 cut — 운영 규율 §13.x 인라인 → Constellation.md SSoT 포인터화 (invariant 어휘 + 1줄 요지만 시드 유지) + provenance/verbatim redaction + § EG 모듈 레지스트리 (5종 1-테이블) 신설; v2.5.1 = 레지스트리 6종 — Compendium 행 추가 (Migration-B dogfood 후속); v2.6.0 = 레지스트리 7종 — Corporate 행 추가 (역할 기반 에이전트 조직 모듈 신설); v2.6.1 = 모드 R (수용) 추가 — 요청 없이 표준만 건네받았을 때의 계약 (수용=설치·생산 아님 · 순수 규율 기본탑재 / 프로세스·포트·비용·권한은 명시적 요청 · 처신은 인프라보다 먼저 · 부트스트랩은 첫 산출물보다 먼저); v2.7.0 = 하네스 티어 — 「묻지 않아도 얼마나 켜져 있나」 축 신설 (seed/lean/active/resident · 기본 lean · Phase 0 에서 묻지 않고 파생 · 규모 아닌 필요로 상승 · 에이전트는 내릴 수만, 올리는 건 사람이 정함 · 자율 실행과 손실 게이트 바닥은 티어와 무관) + 델타 목록에 v2.6.0 · v2.6.1 소급 등재; v2.8.0 = 배치 축 — Phase 2.5 가 배치 (배치 A sidecar-root 권장 / B sibling / C in-source 비권장) 를 범위 (multi-project · upstream split) 에서 분리; 순서 있는 배치 판단 정책 (harness·공개 source 필터 먼저, 반드시 묻는 경우, source 위치까지 담은 배치 질문은 많아야 한 번) 과 한 줄 근거 공지, sidecar 표지 source-map.md, 범위를 제한한 형제 폴더 관성 탐색, 배치 A worktree 비용, 나중의 C → A/B 전환은 /egsidecar; v2.8.1 = 무장 대기 — 상시 단계 ② 가 무조건 watcher rearm 대신 «무장 대기 확인(Constellation §13.42 — 하네스 층 우선)» -->
+<!-- seed-tier: Master; language: Korean; version: v2.8.2; date: 2026-12-18; counterpart: AI_Native_Project_Master_Seed_Prompt.md; changelog: upstream EstreGenesis repository CHANGELOG.md, not target project README.md; v2.5.0 = 가지치기+레지스트리 cut — 운영 규율 §13.x 인라인 → Constellation.md SSoT 포인터화 (invariant 어휘 + 1줄 요지만 시드 유지) + provenance/verbatim redaction + § EG 모듈 레지스트리 (5종 1-테이블) 신설; v2.5.1 = 레지스트리 6종 — Compendium 행 추가 (Migration-B dogfood 후속); v2.6.0 = 레지스트리 7종 — Corporate 행 추가 (역할 기반 에이전트 조직 모듈 신설); v2.6.1 = 모드 R (수용) 추가 — 요청 없이 표준만 건네받았을 때의 계약 (수용=설치·생산 아님 · 순수 규율 기본탑재 / 프로세스·포트·비용·권한은 명시적 요청 · 처신은 인프라보다 먼저 · 부트스트랩은 첫 산출물보다 먼저); v2.7.0 = 하네스 티어 — 「묻지 않아도 얼마나 켜져 있나」 축 신설 (seed/lean/active/resident · 기본 lean · Phase 0 에서 묻지 않고 파생 · 규모 아닌 필요로 상승 · 에이전트는 내릴 수만, 올리는 건 사람이 정함 · 자율 실행과 손실 게이트 바닥은 티어와 무관) + 델타 목록에 v2.6.0 · v2.6.1 소급 등재; v2.8.0 = 배치 축 — Phase 2.5 가 배치 (배치 A sidecar-root 권장 / B sibling / C in-source 비권장) 를 범위 (multi-project · upstream split) 에서 분리; 순서 있는 배치 판단 정책 (harness·공개 source 필터 먼저, 반드시 묻는 경우, source 위치까지 담은 배치 질문은 많아야 한 번) 과 한 줄 근거 공지, sidecar 표지 source-map.md, 범위를 제한한 형제 폴더 관성 탐색, 배치 A worktree 비용, 나중의 C → A/B 전환은 /egsidecar; v2.8.1 = 무장 대기 — 상시 단계 ② 가 무조건 watcher rearm 대신 «무장 대기 확인(Constellation §13.42 — 하네스 층 우선)»; v2.8.2 = peer scope — 여러 사람이 한 에이전트 문서 repo 를 씀: 등록이 있으면 다중 피어, 사람마다 설정·헌장·인계 카드·에이전트 정체가 그 피어의 뷰로 풀리고, 배치 C 에 두 번째 피어가 오면 막지 않는 강한 사이드카 권고 (Phase 5 의 *Peer scope*; `/eg-peer`) -->
 
 > **사용법**: 새 프로젝트를 시작할 때 이 파일 전체를 복사해 선택한 AI 코딩 에이전트(Claude Code · Cursor · Copilot · Antigravity · Windsurf · Cline · Aider · Continue · Codex CLI · Amazon Q · Gemini CLI 등 어느 것이든)의 첫 대화 입력으로 붙여넣으세요. 이 프롬프트를 읽은 에이전트는 **대화형 부트스트랩 세션**을 시작해 프로젝트 셋업을 단계적으로 안내합니다.
 >
@@ -227,12 +227,12 @@ upstream split이 적용되면 upstream folder 기본 이름은 `upstream/`입�
 **배치 고르기** — 어떤 규칙이 정하기 전에 필터 둘을 먼저 적용합니다:
 
 - **harness 필터** — workspace-limited harness면 배치 B를 뺍니다: source가 열린 폴더 밖에 놓이기 때문입니다.
-- **공개 source 필터** — source가 public/collaboration-owned이면 배치 C를 뺍니다.
+- **공개 source 필터** — source가 public/collaboration-owned이면 배치 C를 뺍니다. collaboration-owned 란 그 repo의 agent가 공유 보드에 피어로 참여하거나, 여러 사람이 그 repo에 피어로 등록된 경우입니다 (Phase 5의 *Peer scope*).
 
 그다음 아래 규칙을 순서대로 보고, 필터가 남긴 배치 안에서 처음 해당하는 것에서 멈춥니다. 필터는 규칙을 건너뛰게 하지 않습니다: 배치 A만 남아도 규칙 1–4를 먼저 보고, 「A만 남음」 지름길 자체는 규칙 5에 속합니다. 무엇을 근거로 골랐는지는 항상 한 줄로 알립니다: 묻지 않고 적용한다는 것은 묻지 않는다는 뜻이지 말하지 않는다는 뜻이 아닙니다.
 
 1. **사용자가 이미 말함** — 요청, 이전 답 (배치 질문의 source 위치 줄 포함), 또는 `AGENTS.md`나 `<scope-root>/README.md`에 기록된 배치 → 그대로. 사용자가 말한 배치를 필터가 뺐다면 조용히 적용하지 않고, 이유를 말하고 한 번 묻습니다. 스캔이 기록된 배치와 어긋나도 기록이 정하지만, 둘 다 말하고 폴더를 옮기기 전에 묻습니다.
-2. **현재 폴더 자체의 관성** — 이미 배치 A, B, C 중 하나로 굳은 기존 project(마이그레이션)는 그 배치를 유지합니다 — 필터가 뺄 배치여도 마찬가지이고, 마이그레이션 중에는 폴더를 옮기지 않습니다 (폴더 이동은 비싼 되돌리기). 이 규칙과 마이그레이션에서는 어떤 종류든 agent 규칙 파일 — `CLAUDE.md`, `AGENTS.md`, `.agent/`, 다른 도구의 규칙 파일 — 을 담은 source repo를 배치 C로 칩니다; 위의 좁은 agent docs 정의 (`CLAUDE.md`만 있으면 치지 않음)는 폴더 판정과 형제 관성에만 씁니다. 배치 C라면 마이그레이션이 끝난 뒤 `/egsidecar`로 A나 B로 바꿀 수 있다고 한 번만 알립니다 (필터 사유가 있으면 함께) — 사용자가 표지 이전의 sidecar라고 확인했다면 알리지 않습니다 (위). 거절하거나 미룬 전환은 `<scope-root>/PM/NNN_seed_migration_triggers.md`에 행으로 남깁니다.
+2. **현재 폴더 자체의 관성** — 이미 배치 A, B, C 중 하나로 굳은 기존 project(마이그레이션)는 그 배치를 유지합니다 — 필터가 뺄 배치여도 마찬가지이고, 마이그레이션 중에는 폴더를 옮기지 않습니다 (폴더 이동은 비싼 되돌리기). 이 규칙과 마이그레이션에서는 어떤 종류든 agent 규칙 파일 — `CLAUDE.md`, `AGENTS.md`, `.agent/`, 다른 도구의 규칙 파일 — 을 담은 source repo를 배치 C로 칩니다; 위의 좁은 agent docs 정의 (`CLAUDE.md`만 있으면 치지 않음)는 폴더 판정과 형제 관성에만 씁니다. 배치 C라면 마이그레이션이 끝난 뒤 `/egsidecar`로 A나 B로 바꿀 수 있다고 한 번만 알립니다 (필터 사유가 있으면 함께, 여러 사람이 이 repo에서 일하면 각자의 설정과 인계가 코드 이력에 섞인다는 이유도 함께) — 사용자가 표지 이전의 sidecar라고 확인했다면 알리지 않습니다 (위). 거절하거나 미룬 전환은 `<scope-root>/PM/NNN_seed_migration_triggers.md`에 행으로 남깁니다.
 3. **이 PC 작업 폴더들의 관성** — 작업 폴더의 부모 폴더 한 단계 아래 형제 폴더를 구조 표지만 봅니다 (아래 탐색 범위). agent docs가 있는 형제 project가 **2개 이상**이고 **모두** 같은 배치면 묻지 않고 그 배치를 적용하고, 근거가 된 폴더 수와 함께 알립니다. 배치가 섞여 있으면 관성 없음. 표지 이전의 sidecar일 수 있는 C 형제 (agent docs와 무시된 하위 git root, 표지 없음)는 unclear로 쳐서 C 관성에 넣지 않습니다. 그 배치가 필터가 뺀 것이면 관성 없음으로 봅니다. 반드시 묻는 경우 (규칙 4)에는 관성 배치를 조용히 적용하지 않고 그 한 번의 질문에서 권장안으로 씁니다.
    - **새 폴더에서의 관성 B**: 형제 폴더들이 배치 B의 project 폴더이므로, 작업 폴더가 이 project의 project 폴더 (repo가 아닌 평범한 폴더)가 됩니다. sidecar는 그 하위 폴더로 만들고 source repo는 sidecar 옆에 둡니다. Phase 7은 sidecar 안에 scaffold하고, 배치 B는 sidecar에서 에이전트를 켜므로 그 뒤 sidecar에서 에이전트를 다시 켜라고 안내합니다.
 4. **반드시 묻는 경우 (조용히 적용하지 않음)** — 옮겨지거나 감싸질 폴더를 밝히고 한 번 묻습니다:
@@ -250,7 +250,7 @@ upstream split이 적용되면 upstream folder 기본 이름은 `upstream/`입�
 >
 > 1. **메모 폴더를 따로 두고 그 안에 코드 폴더를 넣기 (권장 — 배치 A)** — + 폴더 하나만 여는 도구에서도 동작하고, 개인 메모가 코드의 변경 기록에 들어가지 않아요. − 여러 작업을 나란히 돌리려고 코드 사본을 여럿 둘 때 준비가 한 단계 더 필요해요.
 > 2. **메모 폴더를 코드 폴더 옆에 두기 (배치 B)** — + 코드 폴더를 지금 그대로 둬요. − 폴더 하나만 여는 도구에서는 코드가 보이지 않아요.
-> 3. **코드 폴더 안에 메모 두기 (권장하지 않음 — 배치 C)** — + 따로 준비할 것이 없어요. − 메모와 코드 변경이 한 기록에 섞이고, 코드를 볼 수 있는 사람은 메모도 볼 수 있어요 (코드가 공개면 고르지 않아요).
+> 3. **코드 폴더 안에 메모 두기 (권장하지 않음 — 배치 C)** — + 따로 준비할 것이 없어요. − 메모와 코드 변경이 한 기록에 섞이고, 코드를 볼 수 있는 사람은 메모도 볼 수 있고, 여러 사람이 여기서 일하면 각자의 설정이 코드 기록에 섞여요 (코드가 공개면 고르지 않아요).
 >
 > 코드가 이미 있나요? 아직 없음 / 이 컴퓨터의 다른 폴더에 있음 / 온라인에만 있음.
 >
@@ -269,7 +269,11 @@ source 위치 줄은 폴더가 비어 있거나 시드만 있고 source 위치�
 
 **나중에 바꾸기**: 기존 배치 C project는 kit skill `/egsidecar`로 배치 A나 B로 바꿀 수 있습니다 (드라이런 계획 먼저, 변경 전 백업, source 이력은 고쳐 쓰지 않음, 파괴적·외부 단계는 하나씩 확인; sidecar 표지 `source-map.md`를 씀). 마이그레이션은 스스로 폴더를 옮기지 않으며, 거절한 전환은 `<scope-root>/PM/NNN_seed_migration_triggers.md`에 기록합니다.
 
+**여러 사람 (피어)**: 배치 C repo에 두 번째 사람이 피어로 합류하면(`/eg-peer join`) 같은 내용을 한 번, 합류를 막지 않는 강한 권고로 알립니다; 권고는 스스로 아무것도 옮기지 않습니다.
+
 선택한 배치, 범위, 한 줄 근거는 Phase 7에서 `AGENTS.md`와 `<scope-root>/README.md`에 기록합니다.
+
+Peer scope (Phase 5)는 위의 모든 배치·범위와 함께 쓰입니다 — 배치가 아니라 설정 층입니다.
 
 ---
 
@@ -351,6 +355,18 @@ source 위치 줄은 폴더가 비어 있거나 시드만 있고 source 위치�
 > 3. 한 번에 하나만 쓸 예정 → 최소 셋업 (`_lessons/`만)
 >
 > *1번·2번은 동일한 파일 셋을 생성하되 PM 문서에 "현재 단일 에이전트 운영 중"을 명시해둡니다. 나중에 멀티로 확장해도 구조 변경 없이 바로 전환 가능.*
+
+### Peer scope — 여러 사람이 한 에이전트 문서 repo 를 쓸 때
+
+한 에이전트 문서 repo 에서 둘 이상의 사람(각자의 에이전트와 함께)이 일하면, 한 사람의 토글·헌장·인계 카드·에이전트 정체가 다른 사람 것이 되면 안 됩니다. Peer scope 는 공통 파일 위에 얹는 설정 층이지 배치가 아닙니다:
+
+- **기본은 단일 피어.** 등록이 없으면 repo 는 모든 파일을 지금까지처럼 읽습니다 — 한 사람에게는 아무것도 바뀌지 않습니다.
+- **등록이 있으면 다중 피어.** `.agent/peers/<이름>/peer.json`(추적)이 피어를 등록하고, 체크아웃마다 `.agent/peer.local.json`(무시)에 자기 이름을 적습니다 — 그 파일이 없을 때만 `EG_PEER`, 파일과 환경 값이 다르면 거절합니다. `.agent/peers/<이름>/` 아래 피어 파일이 공통 파일을 키 단위로 덮어쓰고, `null` 인 키는 상속하며, 메타 키는 병합하지 않습니다.
+- **사람마다 따로인 것**: 모드 토글, Corporate 로스터, 헌장(`AGENTS.peer.md`), 인계 카드, 활동 스위치, 인박스 감시기가 거르는 에이전트 정체. 피어가 생기면 상태·위치·정체 키는 공통 층에서 읽지 않습니다. **함께 쓰는 것**: 거버넌스 문서, 결정 원장, 배치.
+- **떨어지지 말고 거절.** 쓸 수 있는 이름이 없는 설정 쓰기는 팀 기본값을 바꾸지 않고 거절합니다(바꾸는 이름 붙은 길은 `--common`); 상태 쓰기는 체크아웃에 이름이 생길 때까지 무시되는 보관 구역으로 갑니다; 파싱이 안 되는 피어 파일은 «없음» 이 아니라 오류입니다.
+- **배치.** Peer scope 는 모든 배치에서 동작하지만, 배치 C 에서는 여러 사람의 설정 변경이 코드 PR 에, 인계가 코드 이력에 섞입니다 — 그래서 두 번째 피어가 생긴 배치 C repo 는 전환(`/egsidecar`)을 강하게 권합니다. 권고는 합류를 막지 않고 스스로 아무것도 옮기지 않습니다; 거절한 권고는 `<scope-root>/PM/NNN_seed_migration_triggers.md` 에 행으로 남깁니다.
+- **공개 source 의 배치 C**: 에이전트 id 를 추적되는 등록에 두지 말고(환경으로 줌) 인계 카드는 추적하지 않습니다.
+- **기계화**: EG kit 의 `/eg-peer`(join 은 배치부터 잼; `status` · `migrate` · `leave` · `rename` · `collapse`)가 모든 훅이 읽는 해석기 하나 위에서 동작합니다(Constellation *Peers and layout*).
 
 ---
 
@@ -1498,6 +1514,7 @@ Phase 7까지 완료되면 다음 메시지로 세션 마무리:
 | 하네스 티어 (seed / lean / active / resident) — § EG 모듈 레지스트리 의 채택 트리거를 재는 기계. 기본 `lean`, Phase 0 에서 묻지 않고 파생, 진행 중 전환 가능 (에이전트는 내릴 수만 · 올리는 건 사람이 정함), 바닥은 티어와 무관 | v2.7.0 |
 | Phase 2.5 배치 축을 범위에서 분리 — 배치 A sidecar-root (권장) / B sibling / C in-source (비권장), multi-project / upstream split 범위와 독립; 순서 있는 배치 판단 정책 (harness·공개 source 필터 먼저, 그다음 사용자가 말함 → 현재 폴더 관성 → 같은 PC 형제 폴더 관성 → 반드시 묻는 경우 → 그 밖엔 묻지 않고 배치 A 또는 한 번 묻기) + 한 줄 근거 공지; 빈 폴더 질문을 배치 질문 하나에 합침; 배치 A·B의 sidecar 표지 `<scope-root>/source-map.md`, agent docs = `.agent/` 또는 `AGENTS.md`; 관성 탐색 범위 (부모 폴더 한 단계 · 구조 표지만) + 선택적 읽기 전용 `layout-scan.cjs`; 배치 A worktree 비용; `.gitignore` source guard를 배치 A에 귀속; 나중의 C → A/B 전환은 `/egsidecar` (Adoption Catalog 행 V) | v2.8.0 |
 | 무장 대기 — 상시 단계 ② 가 무조건 watcher rearm 대신 «무장 대기 확인» (Constellation §13.42 — 하네스 층 우선: 있으면 asyncRewake 훅, 없으면 백그라운드 1회성 대기자) | v2.8.1 |
+| peer scope — 여러 사람이 한 에이전트 문서 repo 를 씀: 등록이 있으면 다중 피어, 사람마다 설정·헌장·인계 카드·에이전트 정체가 그 피어의 뷰로 풀리고, 배치 C 에 두 번째 피어가 오면 막지 않는 강한 사이드카 권고 (Phase 5 의 *Peer scope*; `/eg-peer`) | v2.8.2 |
 
 필터링된 diff 를 번호 메뉴로 제시:
 
@@ -1578,7 +1595,7 @@ Phase 7까지 완료되면 다음 메시지로 세션 마무리:
 | S | Bilingual docs parallel | public docs가 여러 working language 필요. | public-facing docs |
 | T | `review/` + `roadmap/` split | finding과 planned improvement가 한 list를 넘어섬. | `<scope-root>/review/`, `<scope-root>/roadmap/` |
 | U | lint indexes spec | Index ↔ file consistency drift에 automation 필요. | repo root 또는 `<scope-root>/lint.mjs` |
-| V | 배치 전환 (배치 C → A 또는 B) | source가 public/collaboration-owned로 바뀜, 문서 commit이 source 이력을 메움, 또는 source repo가 더 합류함. | `/egsidecar` (EG kit skill) |
+| V | 배치 전환 (배치 C → A 또는 B) | source가 public/collaboration-owned로 바뀜, 문서 commit이 source 이력을 메움, source repo가 더 합류함, 또는 두 번째 피어가 등록됨. | `/egsidecar` (EG kit skill) |
 
 각 보류 row에는 option, 왜 보류했는지, trigger, adoption work를 기록합니다. trigger가 발화하면 작업을 수행하고 row를 DONE 표시합니다. catalog는 메뉴이지 체크리스트가 아닙니다.
 

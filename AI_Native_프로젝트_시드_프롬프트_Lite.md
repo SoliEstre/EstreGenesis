@@ -1,6 +1,6 @@
 # EstreGenesis — AI Native 프로젝트 시드 프롬프트 — Lite
 
-<!-- seed-tier: Lite; language: Korean; version: v2.8.1; date: 2026-12-17; counterpart: AI_Native_Project_Seed_Prompt_Lite.md; changelog: upstream EstreGenesis repository CHANGELOG.md, not target project README.md; v2.5.0 = 가지치기+레지스트리 cut — 운영 규율 §13.x 인라인 → Constellation.md SSoT 포인터화 (invariant 어휘 + 1줄 요지만 시드 유지) + provenance/verbatim redaction + § EG 모듈 레지스트리 (5종 1-테이블) 신설; v2.5.1 = 레지스트리 6종 — Compendium 행 추가 (Migration-B dogfood 후속); v2.6.0 = 레지스트리 7종 — Corporate 행 추가 (역할 기반 에이전트 조직 모듈 신설); v2.6.1 = 모드 R (수용) 추가 — 요청 없이 표준만 건네받았을 때의 계약 (수용=설치·생산 아님 · 순수 규율 기본탑재 / 프로세스·포트·비용·권한은 명시적 요청 · 처신은 인프라보다 먼저 · 부트스트랩은 첫 산출물보다 먼저); v2.7.0 = 하네스 티어 — 「묻지 않아도 얼마나 켜져 있나」 축 신설 (seed/lean/active/resident · 기본 lean · Phase 0 에서 묻지 않고 파생 · 규모 아닌 필요로 상승 · 에이전트는 내릴 수만, 올리는 건 사람이 정함 · 자율 실행과 손실 게이트 바닥은 티어와 무관) + 델타 목록에 v2.6.0 · v2.6.1 소급 등재; v2.8.0 = 배치 축 — Phase 2.5 가 배치 (배치 A sidecar-root 권장 / B sibling / C in-source 비권장) 를 범위 (multi-project · upstream split) 에서 분리; 순서 있는 배치 판단 정책 (harness·공개 source 필터 먼저, 반드시 묻는 경우, source 위치까지 담은 배치 질문은 많아야 한 번) 과 한 줄 근거 공지, sidecar 표지 source-map.md, 범위를 제한한 형제 폴더 관성 탐색, 배치 A worktree 비용, 나중의 C → A/B 전환은 /egsidecar; v2.8.1 = 무장 대기 — 상시 단계 ② 가 무조건 watcher rearm 대신 «무장 대기 확인(Constellation §13.42 — 하네스 층 우선)» -->
+<!-- seed-tier: Lite; language: Korean; version: v2.8.2; date: 2026-12-18; counterpart: AI_Native_Project_Seed_Prompt_Lite.md; changelog: upstream EstreGenesis repository CHANGELOG.md, not target project README.md; v2.5.0 = 가지치기+레지스트리 cut — 운영 규율 §13.x 인라인 → Constellation.md SSoT 포인터화 (invariant 어휘 + 1줄 요지만 시드 유지) + provenance/verbatim redaction + § EG 모듈 레지스트리 (5종 1-테이블) 신설; v2.5.1 = 레지스트리 6종 — Compendium 행 추가 (Migration-B dogfood 후속); v2.6.0 = 레지스트리 7종 — Corporate 행 추가 (역할 기반 에이전트 조직 모듈 신설); v2.6.1 = 모드 R (수용) 추가 — 요청 없이 표준만 건네받았을 때의 계약 (수용=설치·생산 아님 · 순수 규율 기본탑재 / 프로세스·포트·비용·권한은 명시적 요청 · 처신은 인프라보다 먼저 · 부트스트랩은 첫 산출물보다 먼저); v2.7.0 = 하네스 티어 — 「묻지 않아도 얼마나 켜져 있나」 축 신설 (seed/lean/active/resident · 기본 lean · Phase 0 에서 묻지 않고 파생 · 규모 아닌 필요로 상승 · 에이전트는 내릴 수만, 올리는 건 사람이 정함 · 자율 실행과 손실 게이트 바닥은 티어와 무관) + 델타 목록에 v2.6.0 · v2.6.1 소급 등재; v2.8.0 = 배치 축 — Phase 2.5 가 배치 (배치 A sidecar-root 권장 / B sibling / C in-source 비권장) 를 범위 (multi-project · upstream split) 에서 분리; 순서 있는 배치 판단 정책 (harness·공개 source 필터 먼저, 반드시 묻는 경우, source 위치까지 담은 배치 질문은 많아야 한 번) 과 한 줄 근거 공지, sidecar 표지 source-map.md, 범위를 제한한 형제 폴더 관성 탐색, 배치 A worktree 비용, 나중의 C → A/B 전환은 /egsidecar; v2.8.1 = 무장 대기 — 상시 단계 ② 가 무조건 watcher rearm 대신 «무장 대기 확인(Constellation §13.42 — 하네스 층 우선)»; v2.8.2 = peer scope — 여러 사람이 한 에이전트 문서 repo 를 씀: 등록이 있으면 다중 피어, 사람마다 설정·헌장·인계 카드·에이전트 정체가 그 피어의 뷰로 풀리고, 배치 C 에 두 번째 피어가 오면 막지 않는 강한 사이드카 권고 (Phase 5 의 *Peer scope*; `/eg-peer`) -->
 
 > **사용법**: 이 파일 전체를 복사해 어떤 AI 코딩 에이전트(Claude Code · Cursor · Copilot · Antigravity · Windsurf · Cline · Aider · Continue · Codex CLI · Amazon Q · Gemini CLI 등)에게든 **첫 메시지**로 붙여넣기. 에이전트가 **대화형 부트스트랩 세션** 시작 (프로젝트가 이미 존재하면 **마이그레이션 세션** — § 마이그레이션 가이드 참조).
 >
@@ -161,16 +161,16 @@
 
 sidecar 표지: 배치 A와 B의 sidecar는 항상 `<scope-root>/source-map.md`를 둠 — source 위치를 적고, A/B sidecar를 배치 C repo와 가르는 표지. agent docs = `.agent/` 또는 `AGENTS.md` (`CLAUDE.md`만 있으면 치지 않음; 마이그레이션은 규칙 파일을 더 넓게 읽음 — 규칙 2). A = agent docs + 표지가 있는 git root이고 바로 아래 git root 하위 폴더 하나 이상을 `.gitignore` (허용 목록식 포함)나 `.git/info/exclude`가 무시; B = git root 둘 이상을 담은 평범한 폴더 (project 폴더)이고 그중 하나에 agent docs + 표지 (sidecar), 나머지는 많아야 브릿지 파일 — B sidecar는 project 폴더에서 판정; C = agent docs가 있고 표지가 없는 git root (repo 여러 개를 담은 평범한 폴더는 B가 아님). C repo에 `source-map.md`가 있으면 (예전 project가 남긴 것, 또는 docs가 여러 source를 가리켜서 둔 catalog option `source-map.md`) C가 아니라 unclear로 읽히고, unclear인 형제가 있으면 관성 없음; `/egsidecar`, eg-migration, eg-upgrade는 기록된 배치를 읽고 없으면 물음 — unclear를 C로 치지 않음. 무시된 하위 git root · 옆의 source repo · 예전 "agent-docs sidecar" residency 줄이 보이는 C 판정은 표지 이전 (v2.8.0 이전 시드)의 sidecar일 수 있음: 사용자에게 확인하고, 맞으면 `source-map.md`를 쓰고 배치를 기록 — 아무것도 옮기지 않고 `/egsidecar`를 권하지 않음.
 
-배치 정책 — 필터 먼저: workspace-limited harness는 B를 뺌; public/collab source는 C를 뺌. 그다음 필터가 남긴 것 안에서 처음 해당하는 것에서 멈춤 — 필터는 규칙을 건너뛰게 하지 않으므로 A만 남아도 규칙 1–4를 먼저 봄; 근거는 항상 한 줄로 알림 (묻지 않음 ≠ 말하지 않음):
+배치 정책 — 필터 먼저: workspace-limited harness는 B를 뺌; public/collab source는 C를 뺌 (collab = 그 repo의 agent가 공유 보드에 피어로 참여하거나, 여러 사람이 피어로 등록됨). 그다음 필터가 남긴 것 안에서 처음 해당하는 것에서 멈춤 — 필터는 규칙을 건너뛰게 하지 않으므로 A만 남아도 규칙 1–4를 먼저 봄; 근거는 항상 한 줄로 알림 (묻지 않음 ≠ 말하지 않음):
 1. 사용자가 이미 말함 (요청, source 위치 줄을 포함한 이전 답, `AGENTS.md`나 `<scope-root>/README.md`에 기록된 배치) → 그대로; 필터가 뺀 배치는 조용히 적용하지 않고 이유를 말하고 한 번 물음.
-2. 기존 project는 그 배치를 유지 (필터가 뺄 배치여도); 마이그레이션 중 폴더 이동 금지. 이 규칙과 마이그레이션에서는 어떤 종류든 agent 규칙 파일 (`CLAUDE.md`, `AGENTS.md`, `.agent/`, 다른 도구의 규칙 파일)을 담은 source repo를 C로 침; 좁은 agent docs 정의는 폴더 판정과 형제 관성에만. C라면 마이그레이션이 끝난 뒤 `/egsidecar`로 A나 B로 바꿀 수 있다고 한 번만 알림; 거절한 전환은 `<scope-root>/PM/NNN_seed_migration_triggers.md`에.
+2. 기존 project는 그 배치를 유지 (필터가 뺄 배치여도); 마이그레이션 중 폴더 이동 금지. 이 규칙과 마이그레이션에서는 어떤 종류든 agent 규칙 파일 (`CLAUDE.md`, `AGENTS.md`, `.agent/`, 다른 도구의 규칙 파일)을 담은 source repo를 C로 침; 좁은 agent docs 정의는 폴더 판정과 형제 관성에만. C라면 마이그레이션이 끝난 뒤 `/egsidecar`로 A나 B로 바꿀 수 있다고 한 번만 알림 (여러 사람이 일하면 각자의 설정이 코드 이력에 섞인다는 이유도 함께); 거절한 전환은 `<scope-root>/PM/NNN_seed_migration_triggers.md`에.
 3. 부모 폴더 한 단계 아래 형제 project 중 agent docs가 있는 것이 2개 이상이고 모두 같은 배치 → 그 배치를 적용하고 폴더 수와 함께 알림. 섞여 있거나 필터가 뺀 배치면 관성 없음; 표지 이전 sidecar일 수 있는 C 형제 (agent docs + 무시된 하위 git root, 표지 없음)는 unclear로 침; 반드시 묻는 경우 (규칙 4)엔 관성 배치는 권장안일 뿐. 새 폴더에서의 관성 B: 작업 폴더가 project 폴더가 되고, sidecar는 그 하위 폴더이며 source는 그 옆; Phase 7은 sidecar 안에 scaffold하고, 사용자는 sidecar에서 에이전트를 다시 켬.
 4. 반드시 묻기 (조용히 적용하지 않음): 이력은 있지만 agent docs가 없는 기존 source repo 안에서 부트스트랩 (A나 B는 그 폴더를 옮기거나 감쌈), 또는 source가 이미 다른 local path에 있음 (B 모양이 이미 있음). 옮겨질 폴더를 밝히고 한 번 물음; 필터가 A만 남겼다면 감싸지거나 옮겨질 폴더를 밝히고 A로 해도 되는지 확인을 받음.
 5. 그 밖: 필터가 A만 남겼거나 (이 지름길은 규칙 2·4를 넘어서지 않음), 사용자가 선택을 맡겼거나 Minimal bootstrap이고 모호한 점이 없음 → 배치 A를 묻지 않고 적용, 알림. 그 외엔 한 번 묻기 — 쉬운 말로 쓴 번호 선택지 A (권장) / B / C (기술 용어는 표에만), 각각 득실 한 줄, 필터가 남긴 선택지만, "더 쉽게 설명해줘" 대체 경로 (Hyperbrief §5.6.9), 폴더가 비어 있고 source 위치를 모르면 source 위치 줄 (아직 없음 / 이 컴퓨터의 다른 폴더 / 온라인에만) — 같은 질문의 일부이지 두 번째 질문이 아님. "건너뛰거나 잘 모르겠으면 기본값: A". 기본값 없는 질문과 달리 이 질문은 권장안과 기본값을 밝힘.
 
 탐색 범위 (규칙 3): 부모 폴더 한 단계 아래 형제 폴더만 (또는 사용자가 지목한 경로; 부모가 이 project 자신의 project 폴더면 그 형제를 봄); 구조 표지만 읽음 — git root인지, `.agent/`/`AGENTS.md` 존재 여부와 `.agent/` 아래 표지 `source-map.md` 존재 여부, 바로 아래 하위 폴더가 git root이고 `.gitignore`나 `.git/info/exclude`가 이름 패턴으로 무시하는지; 파일 내용·source·이력·remote URL은 읽지 않음; 남의 project 제외; 무엇을 봤는지 (폴더 수, 판정) 말함. 선택: EG kit의 읽기 전용 `plugins/estregenesis/scripts/layout-scan.cjs`가 이 판정 (A, B, C, unclear, none)을 JSON이나 `--text`로 출력.
 
-upstream split이면 upstream folder 기본 이름은 `upstream/`; 사용자가 이름을 주면 그 이름을 사용합니다. 배치 A source guard: 사용자가 sidecar 안의 source folder (또는 source worktree folder)를 특정하면 존재 확인 후 root `.gitignore`에 추가합니다. 추측 경로, 중복 entry, submodule/gitlink ignore 금지. 배치, 범위, 근거 한 줄은 `AGENTS.md`와 `<scope-root>/README.md`에 기록합니다.
+upstream split이면 upstream folder 기본 이름은 `upstream/`; 사용자가 이름을 주면 그 이름을 사용합니다. 배치 A source guard: 사용자가 sidecar 안의 source folder (또는 source worktree folder)를 특정하면 존재 확인 후 root `.gitignore`에 추가합니다. 추측 경로, 중복 entry, submodule/gitlink ignore 금지. 배치, 범위, 근거 한 줄은 `AGENTS.md`와 `<scope-root>/README.md`에 기록합니다. Peer scope (Phase 5)는 어떤 배치 위에도 얹히는 설정 층이고, 배치 C repo에 두 번째 피어가 오면 전환(`/egsidecar`)을 강하게 권하되 막지 않습니다.
 
 Adoption catalog 규칙: catalog는 체크리스트가 아니라 메뉴입니다. 유용하지만 아직 이른 option을 건너뛰면 `<scope-root>/PM/NNN_seed_migration_triggers.md`에 option, rationale, trigger, adoption work를 기록합니다. 주요 option: `_lessons/`, `PM/`, `_coordination/`, `_contracts/`, `_questions/`, `rules.md`, `architecture.md`, `source-map.md`, `public-boundary.md`/`style-guide.md`, multi-project folders, upstream split, `upstream-vs-local.md`, `archive/`, `legacy-design-rationale.md`, `adaptation-map.md`, `review/` + `roadmap/`, lint indexes spec, 나중의 배치 전환 (C → A 또는 B, `/egsidecar`).
 
@@ -217,6 +217,18 @@ Adoption catalog 규칙: catalog는 체크리스트가 아니라 메뉴입니다
 > 2. Yes (2개 이상 동시 활성 가능)
 
 Yes 면 Phase 7 에서 `.agent/_coordination/` (STATE.md, HANDOFF.md, CHANGELOG.md), `.agent/_contracts/`, `.agent/_questions/{open,resolved}/` 스캐폴딩. 운영 방식은 § 멀티에이전트 코디네이션 참조.
+
+### Peer scope — 여러 사람이 한 에이전트 문서 repo 를 쓸 때
+
+한 에이전트 문서 repo 에서 둘 이상의 사람(각자의 에이전트와 함께)이 일하면, 한 사람의 토글·헌장·인계 카드·에이전트 정체가 다른 사람 것이 되면 안 됩니다. Peer scope 는 공통 파일 위에 얹는 설정 층이지 배치가 아닙니다:
+
+- **기본은 단일 피어.** 등록이 없으면 repo 는 모든 파일을 지금까지처럼 읽습니다 — 한 사람에게는 아무것도 바뀌지 않습니다.
+- **등록이 있으면 다중 피어.** `.agent/peers/<이름>/peer.json`(추적)이 피어를 등록하고, 체크아웃마다 `.agent/peer.local.json`(무시)에 자기 이름을 적습니다 — 그 파일이 없을 때만 `EG_PEER`, 파일과 환경 값이 다르면 거절합니다. `.agent/peers/<이름>/` 아래 피어 파일이 공통 파일을 키 단위로 덮어쓰고, `null` 인 키는 상속하며, 메타 키는 병합하지 않습니다.
+- **사람마다 따로인 것**: 모드 토글, Corporate 로스터, 헌장(`AGENTS.peer.md`), 인계 카드, 활동 스위치, 인박스 감시기가 거르는 에이전트 정체. 피어가 생기면 상태·위치·정체 키는 공통 층에서 읽지 않습니다. **함께 쓰는 것**: 거버넌스 문서, 결정 원장, 배치.
+- **떨어지지 말고 거절.** 쓸 수 있는 이름이 없는 설정 쓰기는 팀 기본값을 바꾸지 않고 거절합니다(바꾸는 이름 붙은 길은 `--common`); 상태 쓰기는 체크아웃에 이름이 생길 때까지 무시되는 보관 구역으로 갑니다; 파싱이 안 되는 피어 파일은 «없음» 이 아니라 오류입니다.
+- **배치.** Peer scope 는 모든 배치에서 동작하지만, 배치 C 에서는 여러 사람의 설정 변경이 코드 PR 에, 인계가 코드 이력에 섞입니다 — 그래서 두 번째 피어가 생긴 배치 C repo 는 전환(`/egsidecar`)을 강하게 권합니다. 권고는 합류를 막지 않고 스스로 아무것도 옮기지 않습니다; 거절한 권고는 `<scope-root>/PM/NNN_seed_migration_triggers.md` 에 행으로 남깁니다.
+- **공개 source 의 배치 C**: 에이전트 id 를 추적되는 등록에 두지 말고(환경으로 줌) 인계 카드는 추적하지 않습니다.
+- **기계화**: EG kit 의 `/eg-peer`(join 은 배치부터 잼; `status` · `migrate` · `leave` · `rename` · `collapse`)가 모든 훅이 읽는 해석기 하나 위에서 동작합니다(Constellation *Peers and layout*).
 
 ---
 
@@ -363,6 +375,7 @@ Step A-D 완료 후 에이전트 안내:
 - v2.7.0 delta: 하네스 티어 (seed / lean / active / resident) — § EG 모듈 레지스트리 의 채택 트리거를 재는 기계. 기본 `lean`, Phase 0 에서 묻지 않고 파생, 진행 중 전환 가능 (에이전트는 내릴 수만 · 올리는 건 사람이 정함), 바닥은 티어와 무관
 - v2.8.0 delta: Phase 2.5 배치 축을 범위에서 분리 — 배치 A sidecar-root (권장) / B sibling / C in-source (비권장), multi-project / upstream split 범위와 독립; 순서 있는 배치 정책 (harness·공개 source 필터 먼저, 그다음 사용자가 말함 → 현재 폴더 관성 → 같은 PC 형제 폴더 관성 → 반드시 묻는 경우 → 그 밖엔 묻지 않고 배치 A 또는 한 번 묻기) + 한 줄 근거 공지; 빈 폴더 질문을 배치 질문 하나에 합침; 배치 A·B의 sidecar 표지 `<scope-root>/source-map.md`, agent docs = `.agent/` 또는 `AGENTS.md`; 탐색 범위 + 선택적 읽기 전용 `layout-scan.cjs`; 배치 A worktree 비용; `.gitignore` source guard를 배치 A에 귀속; 나중의 C → A/B 전환은 `/egsidecar`
 - v2.8.1 delta: 무장 대기 — 상시 단계 ② 가 무조건 watcher rearm 대신 «무장 대기 확인» (Constellation §13.42 — 하네스 층 우선)
+- v2.8.2 delta: peer scope — 여러 사람이 한 에이전트 문서 repo 를 씀: 등록이 있으면 다중 피어, 사람마다 설정·헌장·인계 카드·에이전트 정체가 그 피어의 뷰로 풀리고, 배치 C 에 두 번째 피어가 오면 막지 않는 강한 사이드카 권고 (Phase 5 의 *Peer scope*; `/eg-peer`)
 
 번호 메뉴로 사용자에게 제시:
 ```
