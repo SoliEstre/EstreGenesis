@@ -159,6 +159,25 @@ function recentSet(max, init) {
 // ── configuration ────────────────────────────────────────────────────────────
 function projectRoot(env, cwd) { return path.resolve(env.CLAUDE_PROJECT_DIR || cwd || process.cwd()); }
 
+// Peer layer — peer-scope.cjs beside this file (plugin) or in ../pre-compact/ (reference runtime). null = read the
+// file as before: a single-peer repository, or no resolver (onMissing fires when peer registrations exist, so the
+// downgrade is never silent). { value, peer } or { error } in a multi-peer repository.
+function peerView(root, surface, env, onMissing) {
+  let ps = null;
+  for (const rel of ['./peer-scope.cjs', '../pre-compact/peer-scope.cjs']) {
+    try { const m = require(rel); if (m && typeof m.resolve === 'function' && typeof m.mode === 'function') { ps = m; break; } } catch (_) { /* next */ }
+  }
+  if (!ps) {
+    try {
+      const pd = path.join(root, '.agent', 'peers');
+      if (fs.readdirSync(pd, { withFileTypes: true }).some((d) => d.isDirectory() && !d.name.startsWith('.') && fs.existsSync(path.join(pd, d.name, 'peer.json')))) { if (onMissing) onMissing(); }
+    } catch (_) { /* no peers folder */ }
+    return null;
+  }
+  try { if (ps.mode(root) !== 'multi') return null; } catch (_) { return null; }
+  try { const r = ps.resolve(root, surface, { env }); return { value: r.value, peer: r.peer || null }; } catch (e) { return { error: String((e && e.code) || 'error') }; }
+}
+
 function defaultLabel(inbox) { return path.basename(path.dirname(inbox)) + '/' + path.basename(inbox); }
 
 function resolveConfig(opts = {}) {
@@ -169,16 +188,28 @@ function resolveConfig(opts = {}) {
   const explicit = byArg || byEnv;
   const file = byArg ? path.resolve(root, opts.configFile) : byEnv ? path.resolve(root, env[CONFIG_ENV]) : path.join(root, '.agent', 'inbox-watch.json');
   const out = { status: 'absent', root, file, source: byArg ? 'arg' : byEnv ? 'env' : 'default', config: null, raw: null, notes: [], errors: [] };
-  let text;
-  try { text = fs.readFileSync(file, 'utf8'); } catch (e) {
-    if (!explicit && (e.code === 'ENOENT' || e.code === 'ENOTDIR')) return out;   // not joined: silent
-    out.status = 'error';
-    out.errors.push(`config ${byArg ? '(--config) ' : byEnv ? '(' + CONFIG_ENV + ') ' : ''}unreadable: ${errText(e)}`);
-    return out;
-  }
+  // Multi-peer (and no explicit file): this peer's view \u2014 peer keys over common, and the identity keys
+  // (selfAgentId, channels) never read from the common layer; selfAgentId comes from the peer's registration
+  // when the peer sets none. An explicit file is read as-is, as before.
+  const pv = explicit ? null : peerView(root, 'inbox-watch', env, () => out.notes.push('peer-scope.cjs could not be loaded but .agent/peers/*/peer.json exists \u2014 single-peer config used'));
   let j;
-  try { j = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (e) {
-    out.status = 'error'; out.errors.push('config is not valid JSON: ' + clip(e.message, 120)); return out;
+  if (pv) {
+    if (pv.error) { out.status = 'error'; out.errors.push('peer config unreadable: ' + safeText(pv.error, 60)); return out; }
+    if (!pv.value) return out;   // not joined: silent
+    const pf = pv.peer ? path.join(root, '.agent', 'peers', pv.peer, 'inbox-watch.json') : file;
+    out.file = fs.existsSync(pf) ? pf : file; out.source = 'peer';   // the bytes that key a once-only fatal report
+    j = pv.value;
+  } else {
+    let text;
+    try { text = fs.readFileSync(file, 'utf8'); } catch (e) {
+      if (!explicit && (e.code === 'ENOENT' || e.code === 'ENOTDIR')) return out;   // not joined: silent
+      out.status = 'error';
+      out.errors.push(`config ${byArg ? '(--config) ' : byEnv ? '(' + CONFIG_ENV + ') ' : ''}unreadable: ${errText(e)}`);
+      return out;
+    }
+    try { j = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (e) {
+      out.status = 'error'; out.errors.push('config is not valid JSON: ' + clip(e.message, 120)); return out;
+    }
   }
   if (!j || typeof j !== 'object' || Array.isArray(j)) { out.status = 'error'; out.errors.push('config must be a JSON object'); return out; }
   out.raw = j;

@@ -307,6 +307,25 @@ function resolveMinutes(envRaw, cfgRaw) {
   return { minutes: 50, source: 'default', invalid: { from, value: raw } };
 }
 
+// Peer layer — peer-scope.cjs beside this file. null = read the file as before: a single-peer repository, or no
+// resolver (onMissing fires when peer registrations exist, so the downgrade is never silent).
+// { value, peer } or { error } in a multi-peer repository.
+function peerView(root, surface, env, onMissing) {
+  let ps = null;
+  for (const rel of ['./peer-scope.cjs', '../pre-compact/peer-scope.cjs']) {
+    try { const m = require(rel); if (m && typeof m.resolve === 'function' && typeof m.mode === 'function') { ps = m; break; } } catch (_) { /* next */ }
+  }
+  if (!ps) {
+    try {
+      const pd = path.join(root, '.agent', 'peers');
+      if (fs.readdirSync(pd, { withFileTypes: true }).some((d) => d.isDirectory() && !d.name.startsWith('.') && fs.existsSync(path.join(pd, d.name, 'peer.json')))) { if (onMissing) onMissing(); }
+    } catch (_) { /* no peers folder */ }
+    return null;
+  }
+  try { if (ps.mode(root) !== 'multi') return null; } catch (_) { return null; }
+  try { const r = ps.resolve(root, surface, { env }); return { value: r.value, peer: r.peer || null }; } catch (e) { return { error: String((e && e.code) || 'error') }; }
+}
+
 // { ok: true, value } for a parsed file, { ok: true, value: missing } when it does not exist,
 // { ok: false } when it exists but cannot be read or parsed. A leading UTF-8 BOM is dropped.
 function readJsonFile(file, missing) {
@@ -617,7 +636,9 @@ function pruneOthers(dir, sid, now) {
   const cfgFile = process.env.IDLE_REWAKE_FILE || path.join(projectDir, '.agent', 'idle-rewake.json');
 
   const pending = []; // log lines produced before the session log exists
-  const cfgRead = readJsonFile(cfgFile, null);
+  // Multi-peer (and no IDLE_REWAKE_FILE): this peer's view of .agent/idle-rewake.json; single-peer: the file.
+  const pv = process.env.IDLE_REWAKE_FILE ? null : peerView(projectDir, 'idle-rewake', process.env, () => pending.push('peer-scope.cjs could not be loaded but .agent/peers/*/peer.json exists — single-peer config used'));
+  const cfgRead = pv ? (pv.error ? { ok: false } : { ok: true, value: pv.value === undefined ? null : pv.value }) : readJsonFile(cfgFile, null);
   let conf = {};
   if (!cfgRead.ok) pending.push('config unreadable — ignored');
   else if (cfgRead.value !== null && !isPlainObject(cfgRead.value)) pending.push('config is not a JSON object — ignored');

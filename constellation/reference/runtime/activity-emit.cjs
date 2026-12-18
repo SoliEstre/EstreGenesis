@@ -25,7 +25,17 @@ const path = require('path');
 function envOr(name, dflt) { const v = process.env[name]; return (v && v.length) ? v : dflt; }
 const PROJ = envOr('CLAUDE_PROJECT_DIR', process.cwd());
 const AGENT_ID = envOr('ACTIVITY_AGENT_ID', 'agent');
-const FLAG = envOr('ACTIVITY_FLAG', path.join(PROJ, '.agent', 'activity-stream.on'));
+// The flag is per peer in a multi-peer repository (peer-scope.cjs `peerPath('activity-stream')`: the peer's own
+// flag, or the holding area for an unnamed checkout — so one person's switch never turns on another's stream).
+// The resolver is read only when .agent/peers/ exists: this hook runs on every tool call.
+const FLAG = (() => {
+  const env = process.env.ACTIVITY_FLAG;
+  if (env && env.length) return env;
+  const common = path.join(PROJ, '.agent', 'activity-stream.on');
+  if (!fs.existsSync(path.join(PROJ, '.agent', 'peers'))) return common;
+  try { const ps = require('./pre-compact/peer-scope.cjs'); return ps.peerPath(PROJ, 'activity-stream', {}).path; }
+  catch (e) { try { process.stderr.write('[activity-emit] peer-scope.cjs unavailable (' + String((e && e.code) || 'error') + ') — common flag used\n'); } catch (_) {} return common; }
+})();
 
 function done() { process.exit(0); }                 // 언제나 0 — 도구를 막지 않아요.
 

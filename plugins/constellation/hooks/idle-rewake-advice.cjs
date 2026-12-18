@@ -140,6 +140,25 @@ function parseArgs(argv) {
   return o;
 }
 
+// Peer layer — peer-scope.cjs beside this file. null = read the file as before: a single-peer repository, or no
+// resolver (onMissing fires when peer registrations exist, so the downgrade is never silent).
+// { value, peer } or { error } in a multi-peer repository.
+function peerView(root, surface, env, onMissing) {
+  let ps = null;
+  for (const rel of ['./peer-scope.cjs', '../pre-compact/peer-scope.cjs']) {
+    try { const m = require(rel); if (m && typeof m.resolve === 'function' && typeof m.mode === 'function') { ps = m; break; } } catch (_) { /* next */ }
+  }
+  if (!ps) {
+    try {
+      const pd = path.join(root, '.agent', 'peers');
+      if (fs.readdirSync(pd, { withFileTypes: true }).some((d) => d.isDirectory() && !d.name.startsWith('.') && fs.existsSync(path.join(pd, d.name, 'peer.json')))) { if (onMissing) onMissing(); }
+    } catch (_) { /* no peers folder */ }
+    return null;
+  }
+  try { if (ps.mode(root) !== 'multi') return null; } catch (_) { return null; }
+  try { const r = ps.resolve(root, surface, { env }); return { value: r.value, peer: r.peer || null }; } catch (e) { return { error: String((e && e.code) || 'error') }; }
+}
+
 // { status: 'ok'|'absent'|'invalid'|'unreadable', data, error }
 function readJsonFile(file) {
   let text;
@@ -428,7 +447,9 @@ function advise({ project, home, env, managedDir, ccVersion }) {
 
   // ── config ──────────────────────────────────────────────────────────────────
   const cfgPath = mergedEnv.IDLE_REWAKE_FILE ? path.resolve(project, String(mergedEnv.IDLE_REWAKE_FILE)) : path.join(project, '.agent', 'idle-rewake.json');
-  const cfgRead = readJsonFile(cfgPath);
+  // The hook's own reading: in a multi-peer repository (no IDLE_REWAKE_FILE) the peer's view, else the file.
+  const pv = mergedEnv.IDLE_REWAKE_FILE ? null : peerView(project, 'idle-rewake', mergedEnv, () => caveats.push('peer-scope.cjs could not be loaded but .agent/peers/*/peer.json exists; the hook uses the single-peer config.'));
+  const cfgRead = pv ? (pv.error ? { status: 'invalid', data: null, error: pv.error } : { status: pv.value ? 'ok' : 'absent', data: pv.value || null }) : readJsonFile(cfgPath);
   const cfg = cfgRead.data || {};
   if (cfgRead.status === 'invalid' || cfgRead.status === 'unreadable') caveats.push(`idle-rewake config ${cfgPath} is ${cfgRead.status} (${cfgRead.error}); the hook ignores it and uses defaults.`);
   for (const k of ['enabled', 'allowHeadless']) {
