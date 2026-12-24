@@ -92,19 +92,28 @@ function render(reg) {
       if (!['sweep', 're-rank'].includes(lp.kind)) { console.error(`communityRank.lastPass.kind ${JSON.stringify(lp.kind)} — expected sweep | re-rank`); process.exit(2); }
       if (lp.recheck && !['identity', 'full'].includes(lp.recheck)) { console.error(`communityRank.lastPass.recheck ${JSON.stringify(lp.recheck)} — expected identity | full`); process.exit(2); }
     }
+    // Rows placed after asOf by an out-of-cycle addition: without this the label's date would read as the date of every row.
+    const oc = lp && lp.outOfCycle;
+    if (oc) {
+      const unknown = (oc.subjects || []).filter((s) => !cr.ranks.some((r) => r.subject === s));
+      if (!oc.subjects || !oc.subjects.length || unknown.length) { console.error(`communityRank.lastPass.outOfCycle.subjects — empty or not in ranks[]: ${unknown.join(', ')}`); process.exit(2); }
+      if (!(oc.latest > cr.asOf)) { console.error(`communityRank.lastPass.outOfCycle.latest ${oc.latest} is not after asOf ${cr.asOf} — a pass that moves asOf must drop outOfCycle`); process.exit(2); }
+    }
+    const ocEn = oc ? ` · ${oc.subjects.length} rows placed later, latest ${esc(oc.latest)} (${oc.subjects.map(esc).join(', ')})` : '';
+    const ocKo = oc ? ` · 그 뒤에 따로 매긴 행 ${oc.subjects.length}개, 최근 ${esc(oc.latest)} (${oc.subjects.map(esc).join(', ')})` : '';
     const srcs = lp && Array.isArray(lp.sources) && lp.sources.length ? lp.sources.map(esc).join(', ') : '';
     const passEn = lp && lp.kind === 're-rank' ? `Re-ranked ${esc(cr.asOf)}${srcs ? ` (${srcs} only)` : ''}` : `Swept ${esc(cr.asOf)}`;
     const passKo = lp && lp.kind === 're-rank' ? `재랭크 ${esc(cr.asOf)}${srcs ? ` (${srcs} 만)` : ''}` : `조사 ${esc(cr.asOf)}`;
     const reEn = lp && lp.recheck === 'identity' ? ' (existence, author and date — not stance labels)' : '';
     const reKo = lp && lp.recheck === 'identity' ? ' (존재·작성자·날짜만, 입장 표시는 아님)' : '';
-    L.push(`      <ul><li data-en="${passEn} · next re-rank ${esc(cr.revisit.date)} · ${cr.ranks.length} subjects · sample re-check ${v.confirmed}/${v.sampled} confirmed${reEn}" data-ko="${passKo} · 다음 재랭크 ${esc(cr.revisit.date)} · 대상 ${cr.ranks.length}개 · 표본 재확인 ${v.sampled}건 중 ${v.confirmed}건 일치${reKo}">${passEn} · next re-rank ${esc(cr.revisit.date)} · ${cr.ranks.length} subjects · sample re-check ${v.confirmed}/${v.sampled} confirmed${reEn}</li></ul>`);
+    L.push(`      <ul><li data-en="${passEn}${ocEn} · next re-rank ${esc(cr.revisit.date)} · ${cr.ranks.length} subjects · sample re-check ${v.confirmed}/${v.sampled} confirmed${reEn}" data-ko="${passKo}${ocKo} · 다음 재랭크 ${esc(cr.revisit.date)} · 대상 ${cr.ranks.length}개 · 표본 재확인 ${v.sampled}건 중 ${v.confirmed}건 일치${reKo}">${passEn}${ocEn} · next re-rank ${esc(cr.revisit.date)} · ${cr.ranks.length} subjects · sample re-check ${v.confirmed}/${v.sampled} confirmed${reEn}</li></ul>`);
     L.push('      <div style="overflow-x:auto">');
     L.push('      <table class="data">');
     L.push('        <thead><tr><th data-en="Rank" data-ko="랭크">Rank</th><th data-en="Subjects" data-ko="대상">Subjects</th></tr></thead>');
     L.push('        <tbody>');
     for (const l of letters) {
       const subs = cr.ranks.filter((r) => r.rank === l);
-      if (!subs.length && l !== 'F') continue;
+      if (!subs.length && l !== 'F' && l !== 'S') continue;
       const cell = subs.length ? subs.map((r) => `${esc(r.subject)}${r.provisional ? '*' : ''}${r.apiModelIds && r.apiModelIds.length ? '' : ' <small>(no registry row)</small>'}`).join(' · ') : '<small>—</small>';
       L.push(`          <tr><td><span class="badge">${esc(l)}</span></td><td>${cell}</td></tr>`);
     }
